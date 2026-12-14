@@ -375,3 +375,25 @@ html, body { overflow-x: hidden; }
   .floor-tab { padding: 9px 6px; font-size: 13.5px; }
 }
 @media (max-width: 340px) { .floor-tab { padding: 8px 4px; font-size: 13px; } }
+
+/* ---------- 본부 ---------- */
+.hq-banner {
+  padding: 12px 14px; border-radius: 16px; background: linear-gradient(135deg, #7c5cff, #a68bff);
+  color: #fff; font-size: 16px; font-weight: 900; text-align: center;
+}
+.hq-main {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center;
+  padding: 26px 16px; border-radius: 20px; color: #fff;
+  background: linear-gradient(135deg, #7c5cff, #a68bff); box-shadow: 0 10px 24px rgba(124, 92, 255, .25);
+}
+.hq-flag { font-size: 46px; line-height: 1; }
+.hq-main b { font-size: 24px; font-weight: 900; }
+.hq-loc { font-size: 17px; font-weight: 800; background: rgba(255,255,255,.2); padding: 5px 14px; border-radius: 999px; }
+.hq-go {
+  margin-top: 8px; border: 0; cursor: pointer; background: #fff; color: #7c5cff;
+  font-weight: 900; font-size: 15px; padding: 11px 20px; border-radius: 14px;
+}
+.hq-go:active { transform: scale(.97); }
+.hq-soon { margin: 12px 4px 0; text-align: center; color: var(--muted); font-size: 14px; }
+.hq-soon .soon-tag { margin-right: 4px; }
+.fb-no { font-size: 13px; }

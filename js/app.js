@@ -223,6 +223,16 @@
 
     const rooms = el("g", {}, root);
     floor.rooms.forEach((r) => drawRoom(rooms, r, C));
+
+    // 🚩 본부 표시
+    const hqRoom = floor.rooms.find((r) => r.id === HQ.room);
+    if (hqRoom) {
+      const pw = C ? 186 : 104, ph = C ? 44 : 34, fs = C ? 31 : 17;
+      const px = Math.min(hqRoom.x + hqRoom.w / 2 - pw / 2, 996 - pw), py = hqRoom.y - ph - 4;
+      const g = el("g", { class: "hq-pin" }, root);
+      el("rect", { x: px, y: py, width: pw, height: ph, rx: ph / 2, fill: "#7c5cff", stroke: "#fff", "stroke-width": 3 }, g);
+      el("text", { x: px + pw / 2, y: py + ph / 2 + fs * 0.36, "text-anchor": "middle", "font-size": fs, "font-weight": 900, fill: "#fff" }, g).textContent = "🚩 본부";
+    }
   }
 
   /* ---------- 전체 지도의 본관 (층별 띠) ---------- */
@@ -248,7 +258,14 @@
       const mid = by + (bandH - 5) / 2;
       el("rect", { x: x + 14, y: mid - 13, width: 50, height: 26, rx: 13, fill: booths.length ? "#ff6b5b" : "#c9bcb0" }, g);
       el("text", { x: x + 39, y: mid + 5, "text-anchor": "middle", "font-size": 14, "font-weight": 900, fill: "#fff" }, g).textContent = f.label;
-      const emojiFs = Math.min(18, (w - 76 - 64) / (Math.max(booths.length, 1) * 1.2));
+      const hasHQ = f.rooms.some((r) => r.id === HQ.room);
+      const pillW = 64;
+      if (hasHQ) {
+        const px = x + w - 18 - 42 - pillW;
+        el("rect", { x: px, y: mid - 12, width: pillW, height: 24, rx: 12, fill: "#7c5cff" }, g);
+        el("text", { x: px + pillW / 2, y: mid + 4.5, "text-anchor": "middle", "font-size": 12.5, "font-weight": 900, fill: "#fff" }, g).textContent = "🚩 본부";
+      }
+      const emojiFs = Math.min(18, (w - 76 - 64 - (hasHQ ? pillW + 8 : 0)) / (Math.max(booths.length, 1) * 1.2));
       el("text", { x: x + 76, y: mid + 6.5, "font-size": emojiFs.toFixed(1) }, g).textContent =
         booths.length ? booths.map((b) => b.emoji).join("") : "";
       if (!booths.length) {
@@ -368,14 +385,26 @@
 
   function renderHQ() {
     const box = $("#placeholder");
-    if (!HQ.ready || !HQ.items.length) {
-      box.innerHTML = comingSoon("🚩", "축제 본부", "본부 위치와 안내(분실물, 응급 처치, 문의 등)는 곧 올라올 예정이에요.");
-      return;
-    }
-    box.innerHTML = HQ.items.map((it) => `
-      <div class="hq-item"><span class="soon-emoji">${it.emoji || "🚩"}</span>
-        <div><b>${it.title}</b>${it.place ? `<span class="hq-place">📍 ${it.place}</span>` : ""}<p>${it.desc || ""}</p></div>
-      </div>`).join("");
+    box.innerHTML = `
+      <div class="hq-main">
+        <span class="hq-flag">🚩</span>
+        <b>축제 본부</b>
+        <span class="hq-loc">📍 ${HQ.place}</span>
+        <button class="hq-go" id="hqGo">지도에서 보기 →</button>
+      </div>` +
+      (HQ.items.length
+        ? HQ.items.map((it) => `
+          <div class="hq-item"><span class="soon-emoji">${it.emoji || "🚩"}</span>
+            <div><b>${it.title}</b>${it.place ? `<span class="hq-place">📍 ${it.place}</span>` : ""}<p>${it.desc || ""}</p></div>
+          </div>`).join("")
+        : `<p class="hq-soon"><span class="soon-tag">추후 입력 예정</span> 본부 안내는 곧 올라올 예정이에요.</p>`);
+    $("#hqGo").addEventListener("click", () => {
+      const info = roomIndex[HQ.room];
+      setView(info.view.id);
+      selectedId = HQ.room;
+      applySelection();
+      scrollRoomIntoView(HQ.room);
+    });
   }
 
   function renderSchedule() {
@@ -407,7 +436,12 @@
           <span class="fb-text"><b>${b.club}</b><small>${b.title}</small></span>
           <span class="fb-place">${b.place}</span>
         </button>`;
-      }).join("");
+      }).join("") +
+      (view.rooms.some((r) => r.id === HQ.room)
+        ? `<button class="fb-card" data-room="${HQ.room}" style="--c:#7c5cff;--soft:#ece6ff">
+            <span class="fb-no">🚩</span><span class="fb-text"><b>축제 본부</b><small>${HQ.place}</small></span>
+            <span class="fb-place">${roomIndex[HQ.room].room.name.replace(/\n/g, "")}</span></button>`
+        : "");
   }
   $("#floorBooths").addEventListener("click", (e) => {
     const card = e.target.closest(".fb-card");
@@ -456,6 +490,7 @@
     $("#sheetPlace").textContent = booths[0].place;
     const ribbon = OUTDOOR.places.find((p) => p.id === roomId)?.ribbon;
     $("#sheetBody").innerHTML =
+      (roomId === HQ.room ? `<div class="hq-banner">🚩 축제 본부도 이곳에 있어요</div>` : "") +
       (ribbon ? `<div class="pm-banner">${ribbon}<small>문예회관 무대 공연</small></div>` : "") +
       (booths.length > 1 ? `<p class="sheet-floor" style="margin:0 4px">이곳에는 ${booths.length}개의 ${booths[0].cat === "stage" ? "공연" : "부스"}가 있어요</p>` : "") +
       booths.map(detailHTML).join("");
