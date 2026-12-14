@@ -383,6 +383,26 @@
   const comingSoon = (emoji, title, text) =>
     `<div class="soon"><span class="soon-emoji">${emoji}</span><b>${title}</b><span class="soon-tag">추후 입력 예정</span><p>${text}</p></div>`;
 
+  function eventHTML() {
+    const e = EVENT;
+    const stamps = Array.from({ length: e.stamps }, (_, i) => `<span class="stamp ${i < 3 ? "on" : ""}" style="--r:${(i * 37) % 24 - 12}deg">${i < 3 ? "★" : i + 1}</span>`).join("");
+    return `
+      <article class="event" id="event">
+        <p class="ev-label">${e.label}</p>
+        <p class="ev-slogan">${e.slogan}</p>
+        <h3 class="ev-title">${e.title}</h3>
+        <p class="ev-hook">${e.hook}</p>
+        <div class="ev-stamps" aria-hidden="true">${stamps}</div>
+        <h4 class="ev-h">참여 방법</h4>
+        <ol class="ev-steps">${e.steps.map((s, i) => `<li><span class="ev-n">${"①②③④⑤⑥⑦⑧⑨"[i]}</span><span class="ev-e">${s.emoji}</span><span>${s.text}</span></li>`).join("")}</ol>
+        <p class="ev-hl">🎟️ ${e.highlight}</p>
+        <p class="ev-prize">🎁 ${e.prize}</p>
+        <ul class="ev-notes">${e.notes.map((n) => `<li>※ ${n}</li>`).join("")}</ul>
+        <p class="ev-closing">${e.closing.replace(/\n/g, "<br>")}</p>
+        <p class="ev-from">${e.from}</p>
+      </article>`;
+  }
+
   function renderHQ() {
     const box = $("#placeholder");
     box.innerHTML = `
@@ -397,7 +417,8 @@
           <div class="hq-item"><span class="soon-emoji">${it.emoji || "🚩"}</span>
             <div><b>${it.title}</b>${it.place ? `<span class="hq-place">📍 ${it.place}</span>` : ""}<p>${it.desc || ""}</p></div>
           </div>`).join("")
-        : `<p class="hq-soon"><span class="soon-tag">추후 입력 예정</span> 본부 안내는 곧 올라올 예정이에요.</p>`);
+        : EVENT ? "" : `<p class="hq-soon"><span class="soon-tag">추후 입력 예정</span> 본부 안내는 곧 올라올 예정이에요.</p>`) +
+      (EVENT ? eventHTML() : "");
     $("#hqGo").addEventListener("click", () => {
       const info = roomIndex[HQ.room];
       setView(info.view.id);
@@ -490,7 +511,7 @@
     $("#sheetPlace").textContent = booths[0].place;
     const ribbon = OUTDOOR.places.find((p) => p.id === roomId)?.ribbon;
     $("#sheetBody").innerHTML =
-      (roomId === HQ.room ? `<div class="hq-banner">🚩 축제 본부도 이곳에 있어요</div>` : "") +
+      (roomId === HQ.room ? `<div class="hq-banner">🚩 축제 본부(학생회 부스)도 이곳에 있어요${EVENT ? `<small>📮 ${EVENT.title} 응모함이 여기 있어요</small>` : ""}</div>` : "") +
       (ribbon ? `<div class="pm-banner">${ribbon}<small>문예회관 무대 공연</small></div>` : "") +
       (booths.length > 1 ? `<p class="sheet-floor" style="margin:0 4px">이곳에는 ${booths.length}개의 ${booths[0].cat === "stage" ? "공연" : "부스"}가 있어요</p>` : "") +
       booths.map(detailHTML).join("");
@@ -654,6 +675,17 @@
   $("#statBooths").textContent = BOOTHS.length;
   $("#statStages").textContent = STAGES.length;
   $("#statPlaces").textContent = new Set(ALL.map((b) => b.room)).size;
+  if (EVENT) {
+    const banner = $("#eventBanner");
+    banner.hidden = false;
+    banner.innerHTML = `<span class="eb-emoji">🎟️</span>
+      <span class="eb-text"><small>학생회 특별 이벤트</small><b>${EVENT.title}</b><em>스탬프 ${EVENT.stamps}개 모으고 경품 응모!</em></span>
+      <span class="eb-go">자세히 ›</span>`;
+    banner.addEventListener("click", () => {
+      setView("hq");
+      setTimeout(() => $("#event").scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+    });
+  }
   buildTabs();
   buildLegend();
   buildChips();
