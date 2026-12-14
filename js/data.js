@@ -113,7 +113,7 @@ const BOOTHS = [
     place: "풋살장", room: "out-futsal" },
 ];
 
-/* ---------- 2부: 공연 ---------- */
+/* ---------- 오후 프로그램: 문예회관 공연 ---------- */
 const STAGES = [
   { no: "공연 1", club: "특수학급", short: "특수학급", emoji: "🎵", cat: "stage",
     title: "플롯 앙상블", desc: "특수교육대상학생의 플롯 합주 공연",
@@ -245,9 +245,23 @@ const OUTDOOR = {
       phone: { x: 18, y: 20, w: 324, h: 270 } },
     { id: "out-gym", name: "강당", kind: "gym", x: 790, y: 80, w: 180, h: 150,
       phone: { x: 190, y: 340, w: 152, h: 130 } },
-    { id: "out-hall", name: "문예회관", kind: "hall", x: 35, y: 80, w: 235, h: 150,
+    { id: "out-hall", name: "문예회관", kind: "hall", ribbon: "🌇 오후 프로그램", x: 35, y: 80, w: 235, h: 150,
       phone: { x: 18, y: 340, w: 152, h: 130 } },
     { id: "out-futsal", name: "풋살장", kind: "field", x: 360, y: 252, w: 340, h: 72,
       phone: { x: 18, y: 486, w: 324, h: 62 } },
   ],
 };
+
+/* ---------- 본부 (기존 4층 탭 자리) ----------
+ * 내용이 정해지면 ready: true 로 바꾸고 items 에 안내를 적어 주세요.
+ * 예) { emoji: "🚩", title: "축제 본부", desc: "분실물·응급 처치·문의", place: "본관 1층 행정실 앞" } */
+const HQ = {
+  id: "hq", label: "본부", ready: false,
+  items: [],
+};
+
+/* ---------- 일정표 ----------
+ * 일정이 정해지면 아래처럼 채워 주세요. 비어 있으면 "추후 입력 예정"으로 보여요.
+ * 예) { time: "09:00", end: "09:30", title: "개막식", place: "강당", note: "" }
+ *     afternoon: true 를 넣으면 '오후 프로그램' 표시가 붙어요. */
+const SCHEDULE = [];

@@ -326,3 +326,45 @@ html, body { overflow-x: hidden; }
   font-size: 13px; color: var(--muted);
 }
 .maker b { color: var(--coral); font-weight: 800; }
+
+/* ---------- 오후 프로그램 강조 ---------- */
+.ribbon { transform-box: fill-box; transform-origin: center; animation: pulse 1.8s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+.tag.pm { background: #ff3d6e; color: #fff; }
+.pm-chip {
+  font-style: normal; font-size: 11px; font-weight: 800; vertical-align: middle;
+  background: #ff3d6e; color: #fff; padding: 2px 8px; border-radius: 999px; margin-left: 4px;
+}
+.pm-banner {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 14px; border-radius: 18px; color: #fff; font-size: 20px; font-weight: 900;
+  background: linear-gradient(135deg, #ff3d6e, #ff8a3d 60%, #ffc23d);
+  box-shadow: 0 8px 18px rgba(255, 61, 110, .25);
+}
+.pm-banner small { font-size: 13px; font-weight: 700; opacity: .95; }
+
+/* ---------- 추후 입력 (본부 · 일정표) ---------- */
+.placeholder { margin-top: 4px; }
+.soon {
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px;
+  padding: 28px 16px; border-radius: 18px; border: 2px dashed #ecdccb; background: #fffaf4;
+}
+.soon-emoji { font-size: 40px; line-height: 1; }
+.soon b { font-size: 18px; font-weight: 900; }
+.soon p { margin: 0; color: var(--muted); font-size: 14px; }
+.soon-tag {
+  font-size: 13px; font-weight: 800; color: #fff; background: var(--violet);
+  padding: 4px 12px; border-radius: 999px;
+}
+.hq-item { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border-radius: 16px; background: #fffaf4; margin-bottom: 8px; }
+.hq-item b { font-size: 16px; }
+.hq-item p { margin: 4px 0 0; font-size: 14px; color: #5d5468; }
+.hq-place { display: block; font-size: 12px; font-weight: 700; color: var(--coral); }
+.timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.timeline li { display: flex; gap: 12px; padding: 12px 14px; border-radius: 14px; background: #fffaf4; border-left: 5px solid #e9d8c4; }
+.timeline li.pm { background: #fff0f4; border-left-color: #ff3d6e; }
+.timeline .t { flex: 0 0 56px; font-weight: 900; color: var(--coral); display: flex; flex-direction: column; }
+.timeline .t small { font-size: 11px; color: var(--muted); font-weight: 700; }
+.timeline b { font-size: 15px; }
+.timeline p { margin: 2px 0 0; font-size: 13px; color: #5d5468; }
+[hidden] { display: none !important; }

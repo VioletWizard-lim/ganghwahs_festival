@@ -9,13 +9,14 @@
   const byRoom = {};
   ALL.forEach((b) => (byRoom[b.room] ||= []).push(b));
 
-  const VIEWS = [OUTDOOR, ...FLOORS];
+  const TAB_FLOORS = FLOORS.filter((f) => f.id !== "f4"); // 4층은 쓰지 않아서 탭에서 뺌
+  const VIEWS = [OUTDOOR, ...TAB_FLOORS, HQ];
   const roomIndex = {}; // id -> { room, view }
   FLOORS.forEach((f) => f.rooms.forEach((r) => (roomIndex[r.id] = { room: r, view: f })));
   OUTDOOR.places.forEach((p) => (roomIndex[p.id] = { room: p, view: OUTDOOR }));
 
   const countIn = (view) =>
-    (view.rooms || view.places).reduce((n, r) => n + (byRoom[r.id]?.length || 0), 0);
+    (view.rooms || view.places || []).reduce((n, r) => n + (byRoom[r.id]?.length || 0), 0);
 
   // 휴대폰(세로 화면)에서는 지도를 세로로 돌려서 그립니다.
   const phoneQuery = matchMedia("(max-width: 700px)");
@@ -237,10 +238,11 @@
     floors.forEach((f, i) => {
       const by = y + roofH + 5 + i * bandH;
       const booths = f.rooms.flatMap((r) => byRoom[r.id] || []);
-      const g = el("g", {
+      const linked = VIEWS.includes(f);
+      const g = el("g", linked ? {
         class: "floor-link", "data-floor": f.id, tabindex: 0, role: "button",
         "aria-label": `본관 ${f.label} 지도 보기, 부스 ${booths.length}곳`,
-      }, parent);
+      } : { class: "floor-off" }, parent);
       el("rect", { class: "shape", x: x + 6, y: by, width: w - 12, height: bandH - 5, rx: 10, fill: "#ffffff", stroke: "#f0dcc4", "stroke-width": 1.5 }, g);
       const mid = by + (bandH - 5) / 2;
       el("rect", { x: x + 14, y: mid - 13, width: 50, height: 26, rx: 13, fill: booths.length ? "#ff6b5b" : "#c9bcb0" }, g);
@@ -252,7 +254,7 @@
         el("text", { x: x + 76, y: mid + 5, "font-size": 13, "font-weight": 600, fill: "#b3a79b" }, g).textContent = "부스 없음";
       }
       el("text", { x: x + w - 18, y: mid + 5, "text-anchor": "end", "font-size": 13, "font-weight": 800, fill: booths.length ? "#ff6b5b" : "#b3a79b" }, g)
-        .textContent = booths.length ? `${booths.length}곳 ›` : "›";
+        .textContent = booths.length ? `${booths.length}곳 ›` : linked ? "›" : "";
     });
   }
 
@@ -305,6 +307,12 @@
         el("text", { x: cx, y: cy + 22, "text-anchor": "middle", "font-size": 20, "font-weight": 900, fill: "#2b2236" }, g).textContent = p.name;
         multiText(g, booths.map((b) => b.short).join(" · "), cx, cy + 44, w - 8, 12, { "font-weight": 700, fill: cat.color });
       }
+      if (p.ribbon) {
+        const rw = Math.min(w + 10, 150), ry = y - 40;
+        const rib = el("g", { class: "ribbon" }, g);
+        el("rect", { x: cx - rw / 2, y: ry, width: rw, height: 28, rx: 14, fill: "#ff3d6e", stroke: "#fff", "stroke-width": 3 }, rib);
+        el("text", { x: cx, y: ry + 19, "text-anchor": "middle", "font-size": 14, "font-weight": 900, fill: "#fff" }, rib).textContent = p.ribbon;
+      }
       const badge = el("g", { class: "badge" }, g);
       el("circle", { cx: x + w - 6, cy: y + 6, r: 13, fill: cat.color, stroke: "#fff", "stroke-width": 3 }, badge);
       el("text", { x: x + w - 6, y: y + 10.5, "text-anchor": "middle", "font-size": 12, "font-weight": 800, fill: "#fff" }, badge)
@@ -324,10 +332,15 @@
 
     document.querySelectorAll(".floor-tab").forEach((t) => t.setAttribute("aria-selected", t.dataset.id === view.id));
     const isOverview = view.id === "out";
-    $("#floorTitle").textContent = isOverview ? "학교 전체 지도" : `본관 ${view.label}`;
+    const isHQ = view.id === "hq";
+    $("#mapScroll").hidden = isHQ;
+    $("#legend").hidden = isHQ;
+    $("#placeholder").hidden = !isHQ;
+    if (isHQ) renderHQ();
+    $("#floorTitle").textContent = isOverview ? "학교 전체 지도" : isHQ ? "축제 본부" : `본관 ${view.label}`;
     $("#mapHint").innerHTML = isOverview
       ? `부스·공연 <b>${ALL.length}</b>곳`
-      : `부스 <b>${countIn(view)}</b>곳`;
+      : isHQ ? "" : `부스 <b>${countIn(view)}</b>곳`;
     $("#backBtn").hidden = isOverview;
     $(".swipe-hint").classList.toggle("off", isOverview);
 
@@ -338,14 +351,45 @@
     svg.classList.toggle("phone", V);
     renderFloorBooths(view);
     defs(svg);
-    view.id === "out" ? drawOutdoor(svg) : drawFloor(svg, view);
+    if (isOverview) drawOutdoor(svg);
+    else if (view.rooms) drawFloor(svg, view);
     applySelection();
+  }
+
+  /* ---------- 본부 · 일정표 (추후 입력) ---------- */
+  const comingSoon = (emoji, title, text) =>
+    `<div class="soon"><span class="soon-emoji">${emoji}</span><b>${title}</b><span class="soon-tag">추후 입력 예정</span><p>${text}</p></div>`;
+
+  function renderHQ() {
+    const box = $("#placeholder");
+    if (!HQ.ready || !HQ.items.length) {
+      box.innerHTML = comingSoon("🚩", "축제 본부", "본부 위치와 안내(분실물, 응급 처치, 문의 등)는 곧 올라올 예정이에요.");
+      return;
+    }
+    box.innerHTML = HQ.items.map((it) => `
+      <div class="hq-item"><span class="soon-emoji">${it.emoji || "🚩"}</span>
+        <div><b>${it.title}</b>${it.place ? `<span class="hq-place">📍 ${it.place}</span>` : ""}<p>${it.desc || ""}</p></div>
+      </div>`).join("");
+  }
+
+  function renderSchedule() {
+    const box = $("#schedule");
+    if (!SCHEDULE.length) {
+      box.innerHTML = comingSoon("📅", "축제 일정표", "시간별 일정은 곧 올라올 예정이에요.");
+      return;
+    }
+    box.innerHTML = `<ol class="timeline">${SCHEDULE.map((it) => `
+      <li class="${it.afternoon ? "pm" : ""}">
+        <span class="t">${it.time}${it.end ? `<small>~${it.end}</small>` : ""}</span>
+        <div><b>${it.title}</b>${it.afternoon ? ' <em class="pm-chip">🌇 오후 프로그램</em>' : ""}
+          ${it.place ? `<span class="hq-place">📍 ${it.place}</span>` : ""}${it.note ? `<p>${it.note}</p>` : ""}</div>
+      </li>`).join("")}</ol>`;
   }
 
   /* ---------- 지도 아래: 이 층의 부스 카드 ---------- */
   function renderFloorBooths(view) {
     const box = $("#floorBooths");
-    if (view.id === "out") { box.hidden = true; box.innerHTML = ""; return; }
+    if (!view.rooms) { box.hidden = true; box.innerHTML = ""; return; }
     const booths = view.rooms.flatMap((r) => byRoom[r.id] || []).sort((a, b) => a.no - b.no);
     box.hidden = booths.length === 0;
     box.innerHTML = `<p class="fb-head">${view.label} 부스 ${booths.length}곳 · 누르면 위치와 설명이 나와요</p>` +
@@ -387,7 +431,7 @@
         <div class="detail-tags">
           <span class="tag solid">${no}</span>
           <span class="tag">${cat.label}</span>
-          ${b.cat === "stage" ? '<span class="tag">2부 공연</span>' : ""}
+          ${b.cat === "stage" ? '<span class="tag pm">🌇 오후 프로그램</span>' : ""}
         </div>
         <h4><span>${b.emoji}</span>${b.club}</h4>
         <p class="title">${b.title}</p>
@@ -404,7 +448,9 @@
     if (!booths || !info) return;
     $("#sheetFloor").textContent = info.view.id === "out" ? "야외 · 별관" : `본관 ${info.view.label}`;
     $("#sheetPlace").textContent = booths[0].place;
+    const ribbon = OUTDOOR.places.find((p) => p.id === roomId)?.ribbon;
     $("#sheetBody").innerHTML =
+      (ribbon ? `<div class="pm-banner">${ribbon}<small>문예회관 무대 공연</small></div>` : "") +
       (booths.length > 1 ? `<p class="sheet-floor" style="margin:0 4px">이곳에는 ${booths.length}개의 ${booths[0].cat === "stage" ? "공연" : "부스"}가 있어요</p>` : "") +
       booths.map(detailHTML).join("");
     $("#sheetBody").scrollTop = 0;
@@ -551,7 +597,7 @@
         <span class="booth-emoji">${b.emoji}</span>
         <span class="booth-meta">
           <span class="no">${typeof b.no === "number" ? `#${b.no}` : b.no} · ${cat.label}</span>
-          <h4>${b.club}</h4>
+          <h4>${b.club}${b.cat === "stage" ? ' <em class="pm-chip">🌇 오후</em>' : ""}</h4>
           <p>${b.title}</p>
           <span class="where">📍 ${floor}${b.place}</span>
         </span>`;
@@ -566,6 +612,8 @@
   $("#heroSchool").textContent = `${FESTIVAL.school} · ${FESTIVAL.subtitle}`;
   $("#statBooths").textContent = BOOTHS.length;
   $("#statStages").textContent = STAGES.length;
+  $("#statPlaces").textContent = new Set(ALL.map((b) => b.room)).size;
+  renderSchedule();
   buildTabs();
   buildLegend();
   buildChips();

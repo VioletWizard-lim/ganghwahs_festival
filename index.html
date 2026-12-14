@@ -20,8 +20,8 @@
       <p class="hero-sub">전체 지도에서 건물과 층을 누르고, 교실을 터치하면 부스 설명이 나와요 👆</p>
       <div class="hero-stats">
         <div><b id="statBooths">0</b><span>동아리 부스</span></div>
-        <div><b id="statStages">0</b><span>무대 공연</span></div>
-        <div><b>5</b><span>개 구역</span></div>
+        <div><b id="statStages">0</b><span>오후 공연</span></div>
+        <div><b id="statPlaces">0</b><span>체험 장소</span></div>
       </div>
     </div>
   </header>
@@ -42,9 +42,15 @@
         <svg id="map" viewBox="0 0 1000 340" role="img" aria-label="층별 배치도"></svg>
       </div>
       <p class="swipe-hint">← 지도를 좌우로 밀어서 볼 수 있어요 →</p>
+      <div class="placeholder" id="placeholder" hidden></div>
       <div class="floor-booths" id="floorBooths" hidden></div>
 
       <div class="legend" id="legend"></div>
+    </section>
+
+    <section class="list-card schedule-card" aria-label="일정표">
+      <div class="list-head"><h2>📅 일정표</h2></div>
+      <div id="schedule"></div>
     </section>
 
     <section class="list-card" aria-label="부스 목록">
