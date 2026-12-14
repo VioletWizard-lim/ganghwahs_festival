@@ -70,7 +70,7 @@
   }
 
   /* ---------- 교실 하나 그리기 ---------- */
-  function drawRoom(parent, r) {
+  function drawRoom(parent, r, compact = false) {
     const booths = byRoom[r.id] || [];
     const isBooth = booths.length > 0;
     const plainName = r.name.replace(/\n/g, " ");
@@ -86,6 +86,21 @@
     const x = r.x + gap, y = r.y + gap, w = r.w - gap * 2, h = r.h - gap * 2;
     const cx = x + w / 2, cy = y + h / 2;
 
+    if (isBooth && compact) {
+      // 간단 모드: 큰 이모지 + 부스 번호
+      const cat = CATEGORIES[booths[0].cat];
+      el("rect", { class: "halo", x, y, width: w, height: h, rx: 8, fill: "none", stroke: cat.color, "stroke-width": 10 }, g);
+      el("rect", { class: "shape", x, y, width: w, height: h, rx: 8, fill: cat.soft, stroke: cat.color, "stroke-width": 5 }, g);
+      const emojiSize = Math.min(44, (w - 4) / (booths.length * 1.1), h * 0.4);
+      el("text", { x: cx, y: cy - 4, "text-anchor": "middle", "font-size": emojiSize.toFixed(1) }, g)
+        .textContent = booths.map((b) => b.emoji).join("");
+      const num = booths.map((b) => b.no).join("·");
+      const numFs = Math.min(30, (w - 6) / (num.length * 0.62));
+      el("text", { x: cx, y: cy + 34, "text-anchor": "middle", "font-size": numFs.toFixed(1), "font-weight": 900, fill: cat.color }, g)
+        .textContent = num;
+      return g;
+    }
+
     if (isBooth) {
       const cat = CATEGORIES[booths[0].cat];
       el("rect", { class: "halo", x, y, width: w, height: h, rx: 10, fill: "none", stroke: cat.color, "stroke-width": 4 }, g);
@@ -98,23 +113,13 @@
 
       const emojis = booths.map((b) => b.emoji).join("");
       const labels = booths.map((b) => b.short).join("\n");
-      if (w > h * 1.15 && h < 118) {
-        // 가로로 넓은 칸: 왼쪽 이모지 + 오른쪽 이름
-        const ew = Math.min(46, 26 * booths.length + 8);
-        const emojiSize = Math.min(26, (h - 10) / booths.length, (ew - 4) / 1.1);
-        multiText(g, booths.map((b) => b.emoji).join("\n"), x + 6 + ew / 2, cy + 2, 999, emojiSize, {});
-        const tx = x + ew + 6 + (w - ew - 10) / 2;
-        const lines = labels.split("\n").length;
-        const fs = Math.min(15, (h - 26) / (lines * 1.18));
-        multiText(g, labels, tx, cy - 6, w - ew - 12, fs, { "font-weight": 800, fill: "#2b2236" });
-        multiText(g, plainName, tx, cy + (lines * fs * 1.18) / 2 + 4, w - ew - 12, 10.5, { "font-weight": 600, fill: cat.color });
-      } else {
-        const compact = h < 120;
+      {
+        const short = h < 120;
         const emojiSize = Math.min(28, (w - 8) / (booths.length * 1.15));
         el("text", {
-          x: cx, y: cy - (compact ? 16 : 22), "text-anchor": "middle", "font-size": emojiSize.toFixed(1),
+          x: cx, y: cy - (short ? 16 : 22), "text-anchor": "middle", "font-size": emojiSize.toFixed(1),
         }, g).textContent = emojis;
-        multiText(g, labels, cx, cy + (compact ? 14 : 16), w, 14, { "font-weight": 800, fill: "#2b2236" });
+        multiText(g, labels, cx, cy + (short ? 14 : 16), w, 14, { "font-weight": 800, fill: "#2b2236" });
         multiText(g, plainName, cx, y + h - 9, w, 10, { "font-weight": 600, fill: cat.color });
       }
 
@@ -143,6 +148,7 @@
       "stroke-dasharray": r.kind === "entrance" ? "5 4" : null,
     }, g);
 
+    if (compact) return g;
     if (r.kind === "wc" || r.kind === "elev") {
       const icon = r.kind === "wc" ? "🚻" : "🛗";
       el("text", { x: cx, y: cy - 4, "text-anchor": "middle", "font-size": Math.min(16, w / 2.6), opacity: 0.75 }, g).textContent = icon;
@@ -155,17 +161,12 @@
   }
 
   /* ---------- 층 그리기 ----------
-   * 휴대폰에서는 가로로 긴 배치도를 시계 방향으로 90° 돌려서(글자는 똑바로) 그립니다.
-   * 원래 좌표계: 1000 x 340  →  세로 좌표계: 340 x 1000 */
+   * 휴대폰에서는 한 층 전체가 화면에 들어오도록 작게(간단 모드) 그립니다:
+   * 글자 대신 큰 이모지와 부스 번호만 보여 주고, 자세한 내용은 지도 아래 카드 목록에 있어요. */
   function drawFloor(svg, floor) {
-    const V = isPhone();
-    const tr = (r) => (V ? { x: 340 - (r.y + r.h), y: r.x, w: r.h, h: r.w } : { x: r.x, y: r.y, w: r.w, h: r.h });
-    const pt = (x, y) => (V ? [340 - y, x] : [x, y]);
-    const rect = (parent, r, attrs) => { const t = tr(r); return el("rect", { x: t.x, y: t.y, width: t.w, height: t.h, ...attrs }, parent); };
-    const line = (parent, x1, y1, x2, y2, attrs) => {
-      const [a, b] = pt(x1, y1), [c, d] = pt(x2, y2);
-      return el("line", { x1: a, y1: b, x2: c, y2: d, ...attrs }, parent);
-    };
+    const C = isPhone();
+    const rect = (parent, r, attrs) => el("rect", { x: r.x, y: r.y, width: r.w, height: r.h, ...attrs }, parent);
+    const line = (parent, x1, y1, x2, y2, attrs) => el("line", { x1, y1, x2, y2, ...attrs }, parent);
     const plate = { rx: 16, fill: "#fffdf9", stroke: "#eadfd2", filter: "url(#plateShadow)" };
 
     const root = el("g", { class: "fade-in" }, svg);
@@ -188,8 +189,7 @@
 
     // 연결 통로
     if (floor.connector) {
-      const pts = [[232, 172], [256, 110], [256, 148], [232, 200]].map(([x, y]) => pt(x, y).join(",")).join(" ");
-      el("polygon", { points: pts, fill: "#f6ecdf", stroke: "#eadfd2" }, root);
+      el("polygon", { points: "232,172 256,110 256,148 232,200", fill: "#f6ecdf", stroke: "#eadfd2" }, root);
     }
     // 복도
     const corridor = (c) => {
@@ -208,20 +208,19 @@
           line(root, sx + 4, 292 + i * 6, sx + sw - 4, 292 + i * 6, { stroke: "#d9c6b0", "stroke-width": 2, "stroke-linecap": "round" });
         }
       });
-      const [fx, fy] = V ? [14, 677.5 + 4] : [677.5, 332];
-      el("text", { x: fx, y: fy, "text-anchor": V ? "start" : "middle", "font-size": 11, "font-weight": 700, fill: "#c49559" }, root)
-        .textContent = V ? "◀" : "▲ 정문 방향";
-      if (V) el("text", { x: 4, y: 677.5 + 22, "font-size": 10, "font-weight": 700, fill: "#c49559" }, root).textContent = "정문";
+      el("text", { x: 677.5, y: C ? 338 : 332, "text-anchor": "middle", "font-size": C ? 24 : 11, "font-weight": 800, fill: "#c49559" }, root)
+        .textContent = C ? "▲ 정문" : "▲ 정문 방향";
     }
 
-    // 층 표시
-    const tag = el("g", {}, root);
-    const [tx, ty] = V ? [256, 14] : [20, 22];
-    el("rect", { x: tx, y: ty, width: 70, height: 34, rx: 17, fill: "#2b2236" }, tag);
-    el("text", { x: tx + 35, y: ty + 22.5, "text-anchor": "middle", "font-size": 16, "font-weight": 900, fill: "#fff" }, tag).textContent = floor.label;
+    // 층 표시 (간단 모드에서는 제목에 층이 나오므로 생략)
+    if (!C) {
+      const tag = el("g", {}, root);
+      el("rect", { x: 20, y: 22, width: 70, height: 34, rx: 17, fill: "#2b2236" }, tag);
+      el("text", { x: 55, y: 44.5, "text-anchor": "middle", "font-size": 16, "font-weight": 900, fill: "#fff" }, tag).textContent = floor.label;
+    }
 
     const rooms = el("g", {}, root);
-    floor.rooms.forEach((r) => drawRoom(rooms, { ...r, ...tr(r) }));
+    floor.rooms.forEach((r) => drawRoom(rooms, r, C));
   }
 
   /* ---------- 전체 지도의 본관 (층별 띠) ---------- */
@@ -335,12 +334,40 @@
     const svg = $("#map");
     svg.innerHTML = "";
     const V = isPhone();
-    svg.setAttribute("viewBox", isOverview ? (V ? "0 0 360 600" : "0 0 1000 340") : (V ? "0 0 340 1000" : "0 0 1000 340"));
-    svg.classList.toggle("tall", V);
+    svg.setAttribute("viewBox", isOverview ? (V ? "0 0 360 600" : "0 0 1000 340") : (V ? "6 26 994 316" : "0 0 1000 340"));
+    svg.classList.toggle("phone", V);
+    renderFloorBooths(view);
     defs(svg);
     view.id === "out" ? drawOutdoor(svg) : drawFloor(svg, view);
     applySelection();
   }
+
+  /* ---------- 지도 아래: 이 층의 부스 카드 ---------- */
+  function renderFloorBooths(view) {
+    const box = $("#floorBooths");
+    if (view.id === "out") { box.hidden = true; box.innerHTML = ""; return; }
+    const booths = view.rooms.flatMap((r) => byRoom[r.id] || []).sort((a, b) => a.no - b.no);
+    box.hidden = booths.length === 0;
+    box.innerHTML = `<p class="fb-head">${view.label} 부스 ${booths.length}곳 · 누르면 위치와 설명이 나와요</p>` +
+      booths.map((b) => {
+        const cat = CATEGORIES[b.cat];
+        return `<button class="fb-card" data-room="${b.room}" style="--c:${cat.color};--soft:${cat.soft}">
+          <span class="fb-no">${b.no}</span>
+          <span class="fb-emoji">${b.emoji}</span>
+          <span class="fb-text"><b>${b.club}</b><small>${b.title}</small></span>
+          <span class="fb-place">${b.place}</span>
+        </button>`;
+      }).join("");
+  }
+  $("#floorBooths").addEventListener("click", (e) => {
+    const card = e.target.closest(".fb-card");
+    if (!card) return;
+    const id = card.dataset.room;
+    selectedId = id;
+    applySelection();
+    $("#mapScroll").scrollIntoView({ behavior: "smooth", block: "start" });
+    setTimeout(() => openSheet(id), 450);
+  });
 
   function applySelection() {
     document.querySelectorAll("#map .room").forEach((g) => g.classList.toggle("selected", g.dataset.id === selectedId));
