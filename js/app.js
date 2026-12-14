@@ -9,13 +9,17 @@
   const byRoom = {};
   ALL.forEach((b) => (byRoom[b.room] ||= []).push(b));
 
-  const VIEWS = [...FLOORS, OUTDOOR];
+  const VIEWS = [OUTDOOR, ...FLOORS];
   const roomIndex = {}; // id -> { room, view }
   FLOORS.forEach((f) => f.rooms.forEach((r) => (roomIndex[r.id] = { room: r, view: f })));
   OUTDOOR.places.forEach((p) => (roomIndex[p.id] = { room: p, view: OUTDOOR }));
 
   const countIn = (view) =>
     (view.rooms || view.places).reduce((n, r) => n + (byRoom[r.id]?.length || 0), 0);
+
+  // 휴대폰(세로 화면)에서는 지도를 세로로 돌려서 그립니다.
+  const phoneQuery = matchMedia("(max-width: 700px)");
+  const isPhone = () => phoneQuery.matches;
 
   let currentView = null;
   let selectedId = null;
@@ -66,7 +70,7 @@
   }
 
   /* ---------- 교실 하나 그리기 ---------- */
-  function drawRoom(parent, r) {
+  function drawRoom(parent, r, compact = false) {
     const booths = byRoom[r.id] || [];
     const isBooth = booths.length > 0;
     const plainName = r.name.replace(/\n/g, " ");
@@ -82,6 +86,21 @@
     const x = r.x + gap, y = r.y + gap, w = r.w - gap * 2, h = r.h - gap * 2;
     const cx = x + w / 2, cy = y + h / 2;
 
+    if (isBooth && compact) {
+      // 간단 모드: 큰 이모지 + 부스 번호
+      const cat = CATEGORIES[booths[0].cat];
+      el("rect", { class: "halo", x, y, width: w, height: h, rx: 8, fill: "none", stroke: cat.color, "stroke-width": 10 }, g);
+      el("rect", { class: "shape", x, y, width: w, height: h, rx: 8, fill: cat.soft, stroke: cat.color, "stroke-width": 5 }, g);
+      const emojiSize = Math.min(44, (w - 4) / (booths.length * 1.1), h * 0.4);
+      el("text", { x: cx, y: cy - 4, "text-anchor": "middle", "font-size": emojiSize.toFixed(1) }, g)
+        .textContent = booths.map((b) => b.emoji).join("");
+      const num = booths.map((b) => b.no).join("·");
+      const numFs = Math.min(30, (w - 6) / (num.length * 0.62));
+      el("text", { x: cx, y: cy + 34, "text-anchor": "middle", "font-size": numFs.toFixed(1), "font-weight": 900, fill: cat.color }, g)
+        .textContent = num;
+      return g;
+    }
+
     if (isBooth) {
       const cat = CATEGORIES[booths[0].cat];
       el("rect", { class: "halo", x, y, width: w, height: h, rx: 10, fill: "none", stroke: cat.color, "stroke-width": 4 }, g);
@@ -94,13 +113,15 @@
 
       const emojis = booths.map((b) => b.emoji).join("");
       const labels = booths.map((b) => b.short).join("\n");
-      const compact = h < 120;
-      const emojiSize = Math.min(28, (w - 8) / (booths.length * 1.15));
-      el("text", {
-        x: cx, y: cy - (compact ? 16 : 22), "text-anchor": "middle", "font-size": emojiSize.toFixed(1),
-      }, g).textContent = emojis;
-      multiText(g, labels, cx, cy + (compact ? 14 : 16), w, 14, { "font-weight": 800, fill: "#2b2236" });
-      multiText(g, plainName, cx, y + h - 9, w, 10, { "font-weight": 600, fill: cat.color });
+      {
+        const short = h < 120;
+        const emojiSize = Math.min(28, (w - 8) / (booths.length * 1.15));
+        el("text", {
+          x: cx, y: cy - (short ? 16 : 22), "text-anchor": "middle", "font-size": emojiSize.toFixed(1),
+        }, g).textContent = emojis;
+        multiText(g, labels, cx, cy + (short ? 14 : 16), w, 14, { "font-weight": 800, fill: "#2b2236" });
+        multiText(g, plainName, cx, y + h - 9, w, 10, { "font-weight": 600, fill: cat.color });
+      }
 
       // 번호 배지
       const badge = el("g", { class: "badge" }, g);
@@ -127,6 +148,7 @@
       "stroke-dasharray": r.kind === "entrance" ? "5 4" : null,
     }, g);
 
+    if (compact) return g;
     if (r.kind === "wc" || r.kind === "elev") {
       const icon = r.kind === "wc" ? "🚻" : "🛗";
       el("text", { x: cx, y: cy - 4, "text-anchor": "middle", "font-size": Math.min(16, w / 2.6), opacity: 0.75 }, g).textContent = icon;
@@ -138,8 +160,15 @@
     return g;
   }
 
-  /* ---------- 층 그리기 ---------- */
+  /* ---------- 층 그리기 ----------
+   * 휴대폰에서는 한 층 전체가 화면에 들어오도록 작게(간단 모드) 그립니다:
+   * 글자 대신 큰 이모지와 부스 번호만 보여 주고, 자세한 내용은 지도 아래 카드 목록에 있어요. */
   function drawFloor(svg, floor) {
+    const C = isPhone();
+    const rect = (parent, r, attrs) => el("rect", { x: r.x, y: r.y, width: r.w, height: r.h, ...attrs }, parent);
+    const line = (parent, x1, y1, x2, y2, attrs) => el("line", { x1, y1, x2, y2, ...attrs }, parent);
+    const plate = { rx: 16, fill: "#fffdf9", stroke: "#eadfd2", filter: "url(#plateShadow)" };
+
     const root = el("g", { class: "fade-in" }, svg);
     const plates = el("g", {}, root);
 
@@ -149,16 +178,14 @@
       const minX = Math.min(...top.map((r) => r.x)) - 6;
       const maxX = Math.max(...top.map((r) => r.x + r.w)) + 6;
       const minY = Math.min(...top.map((r) => r.y)) - 6;
-      el("rect", { x: minX, y: minY, width: maxX - minX, height: 120 - minY, rx: 14, fill: "#fffdf9", stroke: "#eadfd2", filter: "url(#plateShadow)" }, plates);
+      rect(plates, { x: minX, y: minY, w: maxX - minX, h: 120 - minY }, { ...plate, rx: 14 });
     }
     // 동쪽 본관 바닥판
     const eastBottom = Math.max(...floor.rooms.filter((r) => r.x > 240).map((r) => r.y + r.h)) + 6;
-    el("rect", { x: 250, y: 104, width: 746, height: eastBottom - 104, rx: 16, fill: "#fffdf9", stroke: "#eadfd2", filter: "url(#plateShadow)" }, plates);
+    rect(plates, { x: 250, y: 104, w: 746, h: eastBottom - 104 }, plate);
     // 서쪽 별동 바닥판
-    el("rect", { x: 12, y: 166, width: 226, height: 154, rx: 16, fill: "#fffdf9", stroke: "#eadfd2", filter: "url(#plateShadow)" }, plates);
-    if (floor.id === "f1") {
-      el("rect", { x: 64, y: 122, width: 92, height: 52, rx: 12, fill: "#fffdf9", stroke: "#eadfd2", filter: "url(#plateShadow)" }, plates);
-    }
+    rect(plates, { x: 12, y: 166, w: 226, h: 154 }, plate);
+    if (floor.id === "f1") rect(plates, { x: 64, y: 122, w: 92, h: 52 }, { ...plate, rx: 12 });
 
     // 연결 통로
     if (floor.connector) {
@@ -166,65 +193,99 @@
     }
     // 복도
     const corridor = (c) => {
-      el("rect", { x: c.x, y: c.y, width: c.w, height: c.h, rx: 8, fill: "#f6ecdf" }, root);
-      el("line", {
-        x1: c.x + 14, x2: c.x + c.w - 14, y1: c.y + c.h / 2, y2: c.y + c.h / 2,
+      rect(root, c, { rx: 8, fill: "#f6ecdf" });
+      line(root, c.x + 14, c.y + c.h / 2, c.x + c.w - 14, c.y + c.h / 2, {
         stroke: "#e7d6c2", "stroke-width": 2, "stroke-dasharray": "2 10", "stroke-linecap": "round",
-      }, root);
+      });
     };
     corridor(MAIN_CORRIDOR);
     if (floor.id !== "f1") corridor(WEST_CORRIDOR);
 
-    // 1층 출입구 계단
+    // 1층 출입구 계단 · 정문 방향
     if (floor.id === "f1") {
       [[336, 39], [869, 39]].forEach(([sx, sw]) => {
         for (let i = 0; i < 3; i++) {
-          el("line", { x1: sx + 4, x2: sx + sw - 4, y1: 292 + i * 6, y2: 292 + i * 6, stroke: "#d9c6b0", "stroke-width": 2, "stroke-linecap": "round" }, root);
+          line(root, sx + 4, 292 + i * 6, sx + sw - 4, 292 + i * 6, { stroke: "#d9c6b0", "stroke-width": 2, "stroke-linecap": "round" });
         }
       });
-      el("text", { x: 677.5, y: 332, "text-anchor": "middle", "font-size": 11, "font-weight": 700, fill: "#c49559" }, root).textContent = "▲ 정문 방향";
+      el("text", { x: 677.5, y: C ? 338 : 332, "text-anchor": "middle", "font-size": C ? 24 : 11, "font-weight": 800, fill: "#c49559" }, root)
+        .textContent = C ? "▲ 정문" : "▲ 정문 방향";
     }
 
-    // 층 표시
-    const tag = el("g", {}, root);
-    el("rect", { x: 20, y: 22, width: 70, height: 34, rx: 17, fill: "#2b2236" }, tag);
-    el("text", { x: 55, y: 44.5, "text-anchor": "middle", "font-size": 16, "font-weight": 900, fill: "#fff" }, tag).textContent = floor.label;
+    // 층 표시 (간단 모드에서는 제목에 층이 나오므로 생략)
+    if (!C) {
+      const tag = el("g", {}, root);
+      el("rect", { x: 20, y: 22, width: 70, height: 34, rx: 17, fill: "#2b2236" }, tag);
+      el("text", { x: 55, y: 44.5, "text-anchor": "middle", "font-size": 16, "font-weight": 900, fill: "#fff" }, tag).textContent = floor.label;
+    }
 
     const rooms = el("g", {}, root);
-    floor.rooms.forEach((r) => drawRoom(rooms, r));
+    floor.rooms.forEach((r) => drawRoom(rooms, r, C));
   }
 
-  /* ---------- 야외·별관 그리기 ---------- */
+  /* ---------- 전체 지도의 본관 (층별 띠) ---------- */
+  function drawMainBuilding(parent, p) {
+    const { x, y, w, h } = p;
+    const roofH = 26;
+    el("path", { d: `M ${x - 10} ${y + roofH} L ${x + 24} ${y} L ${x + w - 24} ${y} L ${x + w + 10} ${y + roofH} Z`, fill: "#2b2236" }, parent);
+    el("text", { x: x + w / 2, y: y + 18, "text-anchor": "middle", "font-size": 14, "font-weight": 900, fill: "#fff" }, parent)
+      .textContent = w < 360 ? "🏫 본관 · 층을 눌러 보세요" : "🏫 본관  ·  층을 눌러 보세요";
+    el("rect", { x, y: y + roofH, width: w, height: h - roofH, rx: 8, fill: "#fff1e0", stroke: "#e9cfae", "stroke-width": 2, filter: "url(#plateShadow)" }, parent);
+
+    const floors = [...FLOORS].reverse(); // 4층이 위
+    const bandH = (h - roofH - 8) / floors.length;
+    floors.forEach((f, i) => {
+      const by = y + roofH + 5 + i * bandH;
+      const booths = f.rooms.flatMap((r) => byRoom[r.id] || []);
+      const g = el("g", {
+        class: "floor-link", "data-floor": f.id, tabindex: 0, role: "button",
+        "aria-label": `본관 ${f.label} 지도 보기, 부스 ${booths.length}곳`,
+      }, parent);
+      el("rect", { class: "shape", x: x + 6, y: by, width: w - 12, height: bandH - 5, rx: 10, fill: "#ffffff", stroke: "#f0dcc4", "stroke-width": 1.5 }, g);
+      const mid = by + (bandH - 5) / 2;
+      el("rect", { x: x + 14, y: mid - 13, width: 50, height: 26, rx: 13, fill: booths.length ? "#ff6b5b" : "#c9bcb0" }, g);
+      el("text", { x: x + 39, y: mid + 5, "text-anchor": "middle", "font-size": 14, "font-weight": 900, fill: "#fff" }, g).textContent = f.label;
+      const emojiFs = Math.min(18, (w - 76 - 64) / (Math.max(booths.length, 1) * 1.2));
+      el("text", { x: x + 76, y: mid + 6.5, "font-size": emojiFs.toFixed(1) }, g).textContent =
+        booths.length ? booths.map((b) => b.emoji).join("") : "";
+      if (!booths.length) {
+        el("text", { x: x + 76, y: mid + 5, "font-size": 13, "font-weight": 600, fill: "#b3a79b" }, g).textContent = "부스 없음";
+      }
+      el("text", { x: x + w - 18, y: mid + 5, "text-anchor": "end", "font-size": 13, "font-weight": 800, fill: booths.length ? "#ff6b5b" : "#b3a79b" }, g)
+        .textContent = booths.length ? `${booths.length}곳 ›` : "›";
+    });
+  }
+
+  /* ---------- 전체 지도 그리기 ---------- */
   function drawOutdoor(svg) {
+    const V = isPhone();
     const root = el("g", { class: "fade-in" }, svg);
-    el("rect", { x: 8, y: 8, width: 984, height: 324, rx: 22, fill: "url(#grass)" }, root);
+    el("rect", V ? { x: 6, y: 6, width: 348, height: 588, rx: 20, fill: "url(#grass)" } : { x: 8, y: 8, width: 984, height: 324, rx: 22, fill: "url(#grass)" }, root);
     // 길
     el("path", {
-      d: "M 155 220 C 155 250, 200 200, 290 200 L 790 200 C 860 200, 880 230, 880 222 M 540 180 L 540 220",
-      fill: "none", stroke: "#f4e3c8", "stroke-width": 22, "stroke-linecap": "round",
+      d: V ? "M 97 300 L 97 312 L 263 312 L 263 300 M 180 290 L 180 480"
+           : "M 150 236 Q 150 244 175 244 L 860 244 Q 880 244 880 236 M 530 236 L 530 252",
+      fill: "none", stroke: "#f4e3c8", "stroke-width": 14, "stroke-linecap": "round",
     }, root);
     // 나무
-    [[30, 300], [70, 310], [300, 300], [760, 300], [800, 290], [950, 260], [960, 300], [290, 40], [760, 40], [960, 40]].forEach(([tx, ty], i) => {
+    const trees = V
+      ? [[22, 300], [338, 300], [24, 585], [336, 585], [180, 585]]
+      : [[40, 290], [85, 305], [300, 300], [760, 300], [805, 290], [950, 280], [965, 310], [285, 40], [775, 40], [960, 40], [40, 40]];
+    trees.forEach(([tx, ty], i) => {
       el("circle", { cx: tx, cy: ty, r: 12 + (i % 3) * 3, fill: i % 2 ? "#9fd88f" : "#8bcf7a" }, root);
     });
 
     const places = el("g", {}, root);
     OUTDOOR.places.forEach((p) => {
+      if (V) p = { ...p, ...p.phone };
+      if (p.kind === "main") { drawMainBuilding(places, p); return; }
       const booths = byRoom[p.id] || [];
       const g = el("g", {
-        class: "room" + (booths.length ? " booth" : ""), "data-id": p.id, tabindex: 0, role: "button",
-        "aria-label": p.kind === "main" ? "본관 층별 지도 보기" : `${p.name}: ${booths.map((b) => b.club).join(", ")}`,
+        class: "room booth", "data-id": p.id, tabindex: 0, role: "button",
+        "aria-label": `${p.name}: ${booths.map((b) => b.club).join(", ")}`,
       }, places);
       const { x, y, w, h } = p;
       const cx = x + w / 2, cy = y + h / 2;
-
-      if (p.kind === "main") {
-        el("rect", { class: "shape", x, y, width: w, height: h, rx: 14, fill: "url(#windows)", stroke: "#e9cfae", "stroke-width": 2, filter: "url(#plateShadow)" }, g);
-        el("rect", { x: x + w / 2 - 70, y: cy - 26, width: 140, height: 52, rx: 14, fill: "#2b2236" }, g);
-        el("text", { x: cx, y: cy - 3, "text-anchor": "middle", "font-size": 18, "font-weight": 900, fill: "#fff" }, g).textContent = "🏫 본관";
-        el("text", { x: cx, y: cy + 16, "text-anchor": "middle", "font-size": 11, "font-weight": 700, fill: "#ffc23d" }, g).textContent = "층별 지도 보기 →";
-        return;
-      }
 
       const cat = CATEGORIES[booths[0]?.cat || "sports"];
       el("rect", { class: "halo", x, y, width: w, height: h, rx: 16, fill: "none", stroke: cat.color, "stroke-width": 4 }, g);
@@ -232,18 +293,17 @@
         el("rect", { class: "shape", x, y, width: w, height: h, rx: 12, fill: "#5cc06a", stroke: cat.color, "stroke-width": 3, filter: "url(#boothShadow)" }, g);
         el("rect", { x: x + 10, y: y + 10, width: w - 20, height: h - 20, rx: 4, fill: "none", stroke: "#fff", "stroke-width": 2, opacity: 0.8 }, g);
         el("line", { x1: cx, x2: cx, y1: y + 10, y2: y + h - 10, stroke: "#fff", "stroke-width": 2, opacity: 0.8 }, g);
-        el("circle", { cx, cy, r: 18, fill: "none", stroke: "#fff", "stroke-width": 2, opacity: 0.8 }, g);
-        el("rect", { x: cx - 92, y: cy - 20, width: 184, height: 40, rx: 20, fill: "#fff" }, g);
+        el("circle", { cx, cy, r: 14, fill: "none", stroke: "#fff", "stroke-width": 2, opacity: 0.8 }, g);
+        el("rect", { x: cx - 92, y: cy - 17, width: 184, height: 34, rx: 17, fill: "#fff" }, g);
         el("text", { x: cx, y: cy + 6, "text-anchor": "middle", "font-size": 17, "font-weight": 900, fill: "#2b2236" }, g)
           .textContent = `${booths.map((b) => b.emoji).join("")} ${p.name} · ${booths.map((b) => b.short).join(", ")}`;
       } else {
         el("rect", { class: "shape", x, y, width: w, height: h, rx: 16, fill: cat.soft, stroke: cat.color, "stroke-width": 3, filter: "url(#boothShadow)" }, g);
         // 지붕
         el("path", { d: `M ${x + 10} ${y + 2} L ${cx} ${y - 22} L ${x + w - 10} ${y + 2} Z`, fill: cat.color, opacity: 0.9 }, g);
-        el("text", { x: cx, y: cy - 12, "text-anchor": "middle", "font-size": 32 }, g).textContent = booths.map((b) => b.emoji).join("");
+        el("text", { x: cx, y: cy - 12, "text-anchor": "middle", "font-size": Math.min(32, (w - 16) / (booths.length * 1.15)) }, g).textContent = booths.map((b) => b.emoji).join("");
         el("text", { x: cx, y: cy + 22, "text-anchor": "middle", "font-size": 20, "font-weight": 900, fill: "#2b2236" }, g).textContent = p.name;
-        el("text", { x: cx, y: cy + 44, "text-anchor": "middle", "font-size": 12, "font-weight": 700, fill: cat.color }, g)
-          .textContent = booths.map((b) => b.short).join(" · ");
+        multiText(g, booths.map((b) => b.short).join(" · "), cx, cy + 44, w - 8, 12, { "font-weight": 700, fill: cat.color });
       }
       const badge = el("g", { class: "badge" }, g);
       el("circle", { cx: x + w - 6, cy: y + 6, r: 13, fill: cat.color, stroke: "#fff", "stroke-width": 3 }, badge);
@@ -251,7 +311,9 @@
         .textContent = booths.length > 1 ? `+${booths.length}` : booths[0].no;
     });
 
-    el("text", { x: 980, y: 322, "text-anchor": "end", "font-size": 11, fill: "#5f8f55", "font-weight": 600 }, root).textContent = "※ 개략도로, 실제 위치와 다를 수 있어요";
+    el("text", V ? { x: 180, y: 560, "text-anchor": "middle", "font-size": 11, fill: "#5f8f55", "font-weight": 600 }
+                 : { x: 980, y: 322, "text-anchor": "end", "font-size": 11, fill: "#5f8f55", "font-weight": 600 }, root)
+      .textContent = "※ 개략도로, 실제 위치와 다를 수 있어요";
   }
 
   /* ---------- 화면 전환 ---------- */
@@ -261,36 +323,64 @@
     if (!keepSelection) selectedId = null;
 
     document.querySelectorAll(".floor-tab").forEach((t) => t.setAttribute("aria-selected", t.dataset.id === view.id));
-    $("#floorTitle").textContent = view.id === "out" ? "야외 · 별관" : `본관 ${view.label}`;
-    $("#floorCount").textContent = countIn(view);
+    const isOverview = view.id === "out";
+    $("#floorTitle").textContent = isOverview ? "학교 전체 지도" : `본관 ${view.label}`;
+    $("#mapHint").innerHTML = isOverview
+      ? `부스·공연 <b>${ALL.length}</b>곳`
+      : `부스 <b>${countIn(view)}</b>곳`;
+    $("#backBtn").hidden = isOverview;
+    $(".swipe-hint").classList.toggle("off", isOverview);
 
     const svg = $("#map");
     svg.innerHTML = "";
+    const V = isPhone();
+    svg.setAttribute("viewBox", isOverview ? (V ? "0 0 360 600" : "0 0 1000 340") : (V ? "6 26 994 316" : "0 0 1000 340"));
+    svg.classList.toggle("phone", V);
+    renderFloorBooths(view);
     defs(svg);
     view.id === "out" ? drawOutdoor(svg) : drawFloor(svg, view);
     applySelection();
   }
+
+  /* ---------- 지도 아래: 이 층의 부스 카드 ---------- */
+  function renderFloorBooths(view) {
+    const box = $("#floorBooths");
+    if (view.id === "out") { box.hidden = true; box.innerHTML = ""; return; }
+    const booths = view.rooms.flatMap((r) => byRoom[r.id] || []).sort((a, b) => a.no - b.no);
+    box.hidden = booths.length === 0;
+    box.innerHTML = `<p class="fb-head">${view.label} 부스 ${booths.length}곳 · 누르면 위치와 설명이 나와요</p>` +
+      booths.map((b) => {
+        const cat = CATEGORIES[b.cat];
+        return `<button class="fb-card" data-room="${b.room}" style="--c:${cat.color};--soft:${cat.soft}">
+          <span class="fb-no">${b.no}</span>
+          <span class="fb-emoji">${b.emoji}</span>
+          <span class="fb-text"><b>${b.club}</b><small>${b.title}</small></span>
+          <span class="fb-place">${b.place}</span>
+        </button>`;
+      }).join("");
+  }
+  $("#floorBooths").addEventListener("click", (e) => {
+    const card = e.target.closest(".fb-card");
+    if (!card) return;
+    const id = card.dataset.room;
+    selectedId = id;
+    applySelection();
+    $("#mapScroll").scrollIntoView({ behavior: "smooth", block: "start" });
+    setTimeout(() => openSheet(id), 450);
+  });
 
   function applySelection() {
     document.querySelectorAll("#map .room").forEach((g) => g.classList.toggle("selected", g.dataset.id === selectedId));
   }
 
   function scrollRoomIntoView(id) {
-    const info = roomIndex[id];
-    const box = $("#mapScroll");
-    if (!info || box.scrollWidth <= box.clientWidth) return;
-    const ratio = box.scrollWidth / 1000;
-    const center = (info.room.x + info.room.w / 2) * ratio;
-    box.scrollTo({ left: center - box.clientWidth / 2, behavior: "smooth" });
+    const g = document.querySelector(`#map [data-id="${id}"]`);
+    if (g) g.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" });
   }
 
   /* ---------- 상세 시트 ---------- */
   function detailHTML(b) {
     const cat = CATEGORIES[b.cat];
-    const people = [
-      SHOW_STUDENT_NAMES && b.student ? `<dt>담당학생</dt><dd>${b.student}</dd>` : "",
-      b.teacher ? `<dt>지도교사</dt><dd>${b.teacher}</dd>` : "",
-    ].join("");
     const no = typeof b.no === "number" ? `부스 ${b.no}` : b.no;
     return `
       <article class="detail" style="--c:${cat.color};--soft:${cat.soft}" data-emoji="${b.emoji}">
@@ -304,7 +394,6 @@
         <p class="desc">${b.desc}</p>
         <dl>
           <dt>장소</dt><dd>${b.place}</dd>
-          ${people}
         </dl>
       </article>`;
   }
@@ -350,19 +439,21 @@
     if (currentView !== info.view) setView(info.view.id);
     selectedId = id;
     applySelection();
-    if (scroll) {
-      $(".map-card").scrollIntoView({ behavior: "smooth", block: "start" });
-      setTimeout(() => scrollRoomIntoView(id), 250);
-    }
-    setTimeout(() => openSheet(id), scroll ? 450 : 0);
+    if (scroll) scrollRoomIntoView(id);
+    setTimeout(() => openSheet(id), scroll ? 600 : 0);
   }
 
   /* ---------- 지도 이벤트 ---------- */
   function handleMapActivate(target) {
+    const fl = target.closest("[data-floor]");
+    if (fl) {
+      setView(fl.dataset.floor);
+      $(".map-card").scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
     const g = target.closest(".room");
     if (!g) return;
     const id = g.dataset.id;
-    if (id === "out-main") { setView("f1"); toast("🏫 본관 1층으로 이동했어요"); return; }
     if (byRoom[id]) { selectRoom(id); return; }
     const name = roomIndex[id]?.room.name.replace(/\n/g, " ");
     if (name) toast(`${name} · 이곳엔 부스가 없어요`);
@@ -371,6 +462,8 @@
   $("#map").addEventListener("keydown", (e) => {
     if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handleMapActivate(e.target); }
   });
+  $("#backBtn").addEventListener("click", () => setView("out"));
+  phoneQuery.addEventListener("change", () => currentView && setView(currentView.id, { keepSelection: true }));
   $("#sheetClose").addEventListener("click", closeSheet);
   $("#backdrop").addEventListener("click", closeSheet);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheet(); });
@@ -404,7 +497,7 @@
       b.className = "floor-tab";
       b.dataset.id = v.id;
       b.setAttribute("role", "tab");
-      const n = countIn(v);
+      const n = v.id === "out" ? 0 : countIn(v);
       b.innerHTML = `${v.label}${n ? `<span class="cnt">${n}</span>` : ""}`;
       b.addEventListener("click", () => setView(v.id));
       nav.appendChild(b);
@@ -483,6 +576,6 @@
     setView(roomIndex[hashRoom].view.id);
     if (byRoom[hashRoom]) selectRoom(hashRoom, { scroll: true });
   } else {
-    setView("f1");
+    setView("out");
   }
 })();

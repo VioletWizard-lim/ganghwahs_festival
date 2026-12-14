@@ -257,3 +257,66 @@ main { max-width: 1100px; margin: -50px auto 0; padding: 0 14px 40px; position: 
   .floor-tab { min-width: 0; padding: 9px 8px; font-size: 14px; }
   .floor-tab .cnt { display: none; }
 }
+
+/* 전체 지도 · 뒤로가기 */
+.map-title { display: flex; align-items: center; gap: 10px; }
+.back-btn {
+  border: 0; cursor: pointer; padding: 6px 12px; border-radius: 999px;
+  background: #2b2236; color: #fff; font-weight: 800; font-size: 13px;
+}
+.back-btn:active { transform: scale(.95); }
+.swipe-hint.off { display: none !important; }
+.floor-link { cursor: pointer; }
+.floor-link text { pointer-events: none; user-select: none; }
+.floor-link rect.shape { transition: fill .15s, stroke .15s; }
+.floor-link:hover rect.shape, .floor-link:focus-visible rect.shape { fill: #fff3e6; stroke: #ff6b5b; }
+.floor-link:focus { outline: none; }
+
+/* ---------- 휴대폰 최적화 ---------- */
+body { touch-action: manipulation; }
+@media (max-width: 700px) {
+  #map.phone { min-width: 0; }
+  .swipe-hint { display: none !important; }
+  .map-scroll { overflow: hidden; }
+  .hero { padding: 26px 16px 64px; }
+  .hero-school { font-size: 12px; margin-bottom: 6px; }
+  .hero-sub { font-size: 13px; margin: 8px 0 14px; }
+  .hero-stats div { min-width: 82px; padding: 7px 10px; border-radius: 14px; }
+  .hero-stats b { font-size: 20px; }
+  main { margin-top: -40px; padding: 0 10px 30px; }
+  .map-card, .list-card { padding: 12px; border-radius: 20px; }
+  .map-head h2, .list-head h2 { font-size: 19px; }
+  .legend { gap: 6px 10px; font-size: 12px; }
+  #search { max-width: none; }
+  .sheet { max-height: 85vh; }
+  .detail h4 { font-size: 19px; }
+}
+.sheet:not(.open) { visibility: hidden; transition: transform .32s cubic-bezier(.2, .9, .25, 1.05), visibility 0s .32s; }
+
+/* 지도 아래 · 이 층의 부스 카드 */
+.floor-booths { margin-top: 12px; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.fb-head { grid-column: 1 / -1; margin: 2px 4px 0; font-size: 13px; font-weight: 700; color: var(--muted); }
+.fb-card {
+  display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; cursor: pointer;
+  border: 0; border-left: 5px solid var(--c); border-radius: 14px; padding: 10px 12px;
+  background: var(--soft); min-height: 60px; transition: transform .12s;
+}
+.fb-card:active { transform: scale(.98); }
+.fb-no {
+  flex: 0 0 26px; height: 26px; border-radius: 50%; background: var(--c); color: #fff;
+  display: grid; place-items: center; font-size: 13px; font-weight: 900;
+}
+.fb-emoji { flex: 0 0 auto; font-size: 24px; line-height: 1; }
+.fb-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.fb-text b { font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fb-text small { font-size: 12px; color: #5d5468; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fb-place {
+  flex: 0 0 auto; font-size: 12px; font-weight: 800; color: var(--c);
+  background: #fff; padding: 3px 8px; border-radius: 999px;
+}
+#map.phone .room.selected rect.shape { stroke-width: 9; }
+@media (max-width: 700px) { .floor-booths { grid-template-columns: 1fr; } }
+.floor-booths > * { min-width: 0; }
+@media (max-width: 700px) { .floor-booths { grid-template-columns: minmax(0, 1fr); } }
+.fb-place { max-width: 34%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html, body { overflow-x: hidden; }
