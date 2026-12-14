@@ -368,3 +368,10 @@ html, body { overflow-x: hidden; }
 .timeline b { font-size: 15px; }
 .timeline p { margin: 2px 0 0; font-size: 13px; color: #5d5468; }
 [hidden] { display: none !important; }
+
+/* 탭 6개가 휴대폰 한 줄에 들어가도록 */
+@media (max-width: 420px) {
+  .floor-tabs { gap: 2px; padding: 4px; }
+  .floor-tab { padding: 9px 6px; font-size: 13.5px; }
+}
+@media (max-width: 340px) { .floor-tab { padding: 8px 4px; font-size: 13px; } }

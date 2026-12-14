@@ -10,7 +10,8 @@
   ALL.forEach((b) => (byRoom[b.room] ||= []).push(b));
 
   const TAB_FLOORS = FLOORS.filter((f) => f.id !== "f4"); // 4층은 쓰지 않아서 탭에서 뺌
-  const VIEWS = [OUTDOOR, ...TAB_FLOORS, HQ];
+  const SCHEDULE_VIEW = { id: "schedule", label: "일정표" };
+  const VIEWS = [OUTDOOR, ...TAB_FLOORS, HQ, SCHEDULE_VIEW];
   const roomIndex = {}; // id -> { room, view }
   FLOORS.forEach((f) => f.rooms.forEach((r) => (roomIndex[r.id] = { room: r, view: f })));
   OUTDOOR.places.forEach((p) => (roomIndex[p.id] = { room: p, view: OUTDOOR }));
@@ -333,14 +334,17 @@
     document.querySelectorAll(".floor-tab").forEach((t) => t.setAttribute("aria-selected", t.dataset.id === view.id));
     const isOverview = view.id === "out";
     const isHQ = view.id === "hq";
-    $("#mapScroll").hidden = isHQ;
-    $("#legend").hidden = isHQ;
-    $("#placeholder").hidden = !isHQ;
+    const isSchedule = view.id === "schedule";
+    const isPage = isHQ || isSchedule; // 지도 없이 내용만 보여 주는 탭
+    $("#mapScroll").hidden = isPage;
+    $("#legend").hidden = isPage;
+    $("#placeholder").hidden = !isPage;
     if (isHQ) renderHQ();
-    $("#floorTitle").textContent = isOverview ? "학교 전체 지도" : isHQ ? "축제 본부" : `본관 ${view.label}`;
+    if (isSchedule) renderSchedule();
+    $("#floorTitle").textContent = isOverview ? "학교 전체 지도" : isHQ ? "축제 본부" : isSchedule ? "축제 일정표" : `본관 ${view.label}`;
     $("#mapHint").innerHTML = isOverview
       ? `부스·공연 <b>${ALL.length}</b>곳`
-      : isHQ ? "" : `부스 <b>${countIn(view)}</b>곳`;
+      : isPage ? "" : `부스 <b>${countIn(view)}</b>곳`;
     $("#backBtn").hidden = isOverview;
     $(".swipe-hint").classList.toggle("off", isOverview);
 
@@ -373,7 +377,7 @@
   }
 
   function renderSchedule() {
-    const box = $("#schedule");
+    const box = $("#placeholder");
     if (!SCHEDULE.length) {
       box.innerHTML = comingSoon("📅", "축제 일정표", "시간별 일정은 곧 올라올 예정이에요.");
       return;
@@ -613,7 +617,6 @@
   $("#statBooths").textContent = BOOTHS.length;
   $("#statStages").textContent = STAGES.length;
   $("#statPlaces").textContent = new Set(ALL.map((b) => b.room)).size;
-  renderSchedule();
   buildTabs();
   buildLegend();
   buildChips();
