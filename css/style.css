@@ -329,7 +329,7 @@ html, body { overflow-x: hidden; }
 
 /* ---------- 오후 프로그램 강조 ---------- */
 .ribbon { transform-box: fill-box; transform-origin: center; animation: pulse 1.8s ease-in-out infinite; }
-@keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+@keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
 .tag.pm { background: #ff3d6e; color: #fff; }
 .pm-chip {
   font-style: normal; font-size: 11px; font-weight: 800; vertical-align: middle;

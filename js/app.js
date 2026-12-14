@@ -304,15 +304,17 @@
         el("rect", { class: "shape", x, y, width: w, height: h, rx: 16, fill: cat.soft, stroke: cat.color, "stroke-width": 3, filter: "url(#boothShadow)" }, g);
         // 지붕
         el("path", { d: `M ${x + 10} ${y + 2} L ${cx} ${y - 22} L ${x + w - 10} ${y + 2} Z`, fill: cat.color, opacity: 0.9 }, g);
-        el("text", { x: cx, y: cy - 12, "text-anchor": "middle", "font-size": Math.min(32, (w - 16) / (booths.length * 1.15)) }, g).textContent = booths.map((b) => b.emoji).join("");
-        el("text", { x: cx, y: cy + 22, "text-anchor": "middle", "font-size": 20, "font-weight": 900, fill: "#2b2236" }, g).textContent = p.name;
-        multiText(g, booths.map((b) => b.short).join(" · "), cx, cy + 44, w - 8, 12, { "font-weight": 700, fill: cat.color });
-      }
-      if (p.ribbon) {
-        const rw = Math.min(w + 10, 150), ry = y - 40;
-        const rib = el("g", { class: "ribbon" }, g);
-        el("rect", { x: cx - rw / 2, y: ry, width: rw, height: 28, rx: 14, fill: "#ff3d6e", stroke: "#fff", "stroke-width": 3 }, rib);
-        el("text", { x: cx, y: ry + 19, "text-anchor": "middle", "font-size": 14, "font-weight": 900, fill: "#fff" }, rib).textContent = p.ribbon;
+        // 리본(예: 오후 프로그램)이 있으면 이름과 동아리 목록 사이에 넣음
+        const R = p.ribbon ? 16 : 0;
+        el("text", { x: cx, y: cy - 12 - R, "text-anchor": "middle", "font-size": Math.min(32, (w - 16) / (booths.length * 1.15)) }, g).textContent = booths.map((b) => b.emoji).join("");
+        el("text", { x: cx, y: cy + 22 - R, "text-anchor": "middle", "font-size": 20, "font-weight": 900, fill: "#2b2236" }, g).textContent = p.name;
+        if (p.ribbon) {
+          const rw = Math.min(w - 14, 150), ry = cy + 14;
+          const rib = el("g", { class: "ribbon" }, g);
+          el("rect", { x: cx - rw / 2, y: ry, width: rw, height: 28, rx: 14, fill: "#ff3d6e", stroke: "#fff", "stroke-width": 2.5 }, rib);
+          el("text", { x: cx, y: ry + 19, "text-anchor": "middle", "font-size": Math.min(14, (rw - 12) / 8), "font-weight": 900, fill: "#fff" }, rib).textContent = p.ribbon;
+        }
+        multiText(g, booths.map((b) => b.short).join(" · "), cx, cy + 44 + R, w - 8, 12, { "font-weight": 700, fill: cat.color });
       }
       const badge = el("g", { class: "badge" }, g);
       el("circle", { cx: x + w - 6, cy: y + 6, r: 13, fill: cat.color, stroke: "#fff", "stroke-width": 3 }, badge);
