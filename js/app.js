@@ -16,8 +16,12 @@
   FLOORS.forEach((f) => f.rooms.forEach((r) => (roomIndex[r.id] = { room: r, view: f })));
   OUTDOOR.places.forEach((p) => (roomIndex[p.id] = { room: p, view: OUTDOOR }));
 
+  // 같은 번호(no)의 부스가 여러 장소에 있어도 한 곳으로 셈
+  const uniqueByNo = (list) => list.filter((b, i) => list.findIndex((x) => x.no === b.no) === i);
+  // 여러 장소에서 하는 동아리는 카드에 장소별 활동을, 아니면 부스 제목을 보여 줌
+  const subtitle = (b) => (ALL.some((x) => x.no === b.no && x !== b) ? b.desc : b.title);
   const countIn = (view) =>
-    (view.rooms || view.places || []).reduce((n, r) => n + (byRoom[r.id]?.length || 0), 0);
+    uniqueByNo((view.rooms || view.places || []).flatMap((r) => byRoom[r.id] || [])).length;
 
   // 휴대폰(세로 화면)에서는 지도를 세로로 돌려서 그립니다.
   const phoneQuery = matchMedia("(max-width: 700px)");
@@ -248,7 +252,7 @@
     const bandH = (h - roofH - 8) / floors.length;
     floors.forEach((f, i) => {
       const by = y + roofH + 5 + i * bandH;
-      const booths = f.rooms.flatMap((r) => byRoom[r.id] || []);
+      const booths = uniqueByNo(f.rooms.flatMap((r) => byRoom[r.id] || []));
       const linked = VIEWS.includes(f);
       const g = el("g", linked ? {
         class: "floor-link", "data-floor": f.id, tabindex: 0, role: "button",
@@ -448,13 +452,13 @@
     if (!view.rooms) { box.hidden = true; box.innerHTML = ""; return; }
     const booths = view.rooms.flatMap((r) => byRoom[r.id] || []).sort((a, b) => a.no - b.no);
     box.hidden = booths.length === 0;
-    box.innerHTML = `<p class="fb-head">${view.label} 부스 ${booths.length}곳 · 누르면 위치와 설명이 나와요</p>` +
+    box.innerHTML = `<p class="fb-head">${view.label} 부스 ${uniqueByNo(booths).length}곳 · 누르면 위치와 설명이 나와요</p>` +
       booths.map((b) => {
         const cat = CATEGORIES[b.cat];
         return `<button class="fb-card" data-room="${b.room}" style="--c:${cat.color};--soft:${cat.soft}">
           <span class="fb-no">${b.no}</span>
           <span class="fb-emoji">${b.emoji}</span>
-          <span class="fb-text"><b>${b.club}</b><small>${b.title}</small></span>
+          <span class="fb-text"><b>${b.club}</b><small>${subtitle(b)}</small></span>
           <span class="fb-place">${b.place}</span>
         </button>`;
       }).join("") +
@@ -499,6 +503,7 @@
         <p class="desc">${b.desc}</p>
         <dl>
           <dt>장소</dt><dd>${b.place}</dd>
+          ${ALL.filter((x) => x.no === b.no && x.room !== b.room).map((x) => `<dt>다른 장소</dt><dd>${x.place} · ${x.desc}</dd>`).join("")}
         </dl>
       </article>`;
   }
@@ -660,7 +665,7 @@
         <span class="booth-meta">
           <span class="no">${typeof b.no === "number" ? `#${b.no}` : b.no} · ${cat.label}</span>
           <h4>${b.club}${b.cat === "stage" ? ' <em class="pm-chip">🌇 오후</em>' : ""}</h4>
-          <p>${b.title}</p>
+          <p>${subtitle(b)}</p>
           <span class="where">📍 ${floor}${b.place}</span>
         </span>`;
       btn.addEventListener("click", () => selectRoom(b.room, { scroll: true }));
@@ -672,7 +677,7 @@
 
   /* ---------- 시작 ---------- */
   $("#heroSchool").textContent = `${FESTIVAL.school} · ${FESTIVAL.subtitle}`;
-  $("#statBooths").textContent = BOOTHS.length;
+  $("#statBooths").textContent = uniqueByNo(BOOTHS).length;
   $("#statStages").textContent = STAGES.length;
   $("#statPlaces").textContent = new Set(ALL.map((b) => b.room)).size;
   if (EVENT) {
