@@ -456,3 +456,19 @@ html, body { overflow-x: hidden; }
 
 .stamp { font-size: 15px; font-weight: 900; color: #e0a3c6; }
 .stamp.on { border: 3px solid #ff3d6e; color: #ff3d6e; font-size: 24px; background: #fff0f4; box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 4.5px rgba(255, 61, 110, .5); }
+
+/* ---------- 축제 날짜 ---------- */
+.hero-date {
+  display: inline-block; margin: 12px 0 0; padding: 6px 16px; border-radius: 999px;
+  background: #fff; color: #ff5a3c; font-size: 17px; font-weight: 900; letter-spacing: -0.01em;
+  box-shadow: 0 6px 16px rgba(160, 60, 20, .2);
+}
+.hero-date + .hero-sub { margin-top: 12px; }
+.cal {
+  display: inline-flex; flex-direction: column; align-items: center; width: 76px; overflow: hidden;
+  border-radius: 14px; background: #fff; box-shadow: 0 6px 14px rgba(120, 72, 40, .14); line-height: 1;
+}
+.cal i { font-style: normal; width: 100%; background: #ff5a3c; color: #fff; font-size: 14px; font-weight: 900; padding: 6px 0; }
+.cal b { font-size: 34px; font-weight: 900; color: #2b2236; padding: 6px 0 2px; }
+.cal small { font-size: 11px; font-weight: 800; color: #8a7f96; padding-bottom: 7px; }
+.soon p b { color: #ff5a3c; }

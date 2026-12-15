@@ -435,7 +435,9 @@
   function renderSchedule() {
     const box = $("#placeholder");
     if (!SCHEDULE.length) {
-      box.innerHTML = comingSoon("📅", "축제 일정표", "시간별 일정은 곧 올라올 예정이에요.");
+      const d = FESTIVAL.date;
+      const cal = `<span class="cal"><i>${d.month}월</i><b>${d.day}</b><small>${d.weekday}요일</small></span>`;
+      box.innerHTML = comingSoon(cal, "축제 일정표", `축제는 <b>${d.month}월 ${d.day}일 (${d.weekday})</b>이에요.<br>시간별 일정은 곧 올라올 예정이에요.`);
       return;
     }
     box.innerHTML = `<ol class="timeline">${SCHEDULE.map((it) => `
@@ -676,6 +678,7 @@
 
   /* ---------- 시작 ---------- */
   $("#heroSchool").textContent = `${FESTIVAL.school} · ${FESTIVAL.subtitle}`;
+  $("#heroDate").textContent = `📆 ${FESTIVAL.date.month}월 ${FESTIVAL.date.day}일 (${FESTIVAL.date.weekday})`;
   $("#statBooths").textContent = uniqueByNo(BOOTHS).length;
   $("#statStages").textContent = STAGES.length;
   $("#statPlaces").textContent = new Set(ALL.map((b) => b.room)).size;
