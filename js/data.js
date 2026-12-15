@@ -9,6 +9,7 @@ const FESTIVAL = {
   name: "2026 마리마당 축제",
   school: "강화고등학교",
   subtitle: "동아리 부스 안내 지도",
+  date: { month: 12, day: 24, weekday: "목" }, // 축제 날짜 (첫 화면 · 일정표에 표시)
 };
 
 const CATEGORIES = {
