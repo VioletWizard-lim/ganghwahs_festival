@@ -503,7 +503,6 @@
         <p class="desc">${b.desc}</p>
         <dl>
           <dt>장소</dt><dd>${b.place}</dd>
-          ${ALL.filter((x) => x.no === b.no && x.room !== b.room).map((x) => `<dt>다른 장소</dt><dd>${x.place} · ${x.desc}</dd>`).join("")}
         </dl>
       </article>`;
   }
