@@ -360,13 +360,6 @@ html, body { overflow-x: hidden; }
 .hq-item b { font-size: 16px; }
 .hq-item p { margin: 4px 0 0; font-size: 14px; color: #5d5468; }
 .hq-place { display: block; font-size: 12px; font-weight: 700; color: var(--coral); }
-.timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.timeline li { display: flex; gap: 12px; padding: 12px 14px; border-radius: 14px; background: #fffaf4; border-left: 5px solid #e9d8c4; }
-.timeline li.pm { background: #fff0f4; border-left-color: #ff3d6e; }
-.timeline .t { flex: 0 0 56px; font-weight: 900; color: var(--coral); display: flex; flex-direction: column; }
-.timeline .t small { font-size: 11px; color: var(--muted); font-weight: 700; }
-.timeline b { font-size: 15px; }
-.timeline p { margin: 2px 0 0; font-size: 13px; color: #5d5468; }
 [hidden] { display: none !important; }
 
 /* 탭 6개가 휴대폰 한 줄에 들어가도록 */
@@ -472,3 +465,23 @@ html, body { overflow-x: hidden; }
 .cal b { font-size: 34px; font-weight: 900; color: #2b2236; padding: 6px 0 2px; }
 .cal small { font-size: 11px; font-weight: 800; color: #8a7f96; padding-bottom: 7px; }
 .soon p b { color: #ff5a3c; }
+
+/* ---------- 일정표 ---------- */
+.sch-date { margin: 2px 0 12px; text-align: center; font-size: 17px; font-weight: 900; color: #ff5a3c; }
+.sch { --c: #f97316; --soft: #fff1e0; text-align: left; margin-bottom: 18px; }
+.sch-pm { --c: #7c5cff; --soft: #f1edff; }
+.sch h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 8px; font-size: 17px; font-weight: 900; }
+.sch h3 span { background: var(--c); color: #fff; border-radius: 99px; padding: 3px 12px; font-size: 15px; }
+.sch h3 em { margin-left: auto; font-style: normal; font-size: 13px; font-weight: 800; color: var(--c); background: var(--soft); border-radius: 99px; padding: 4px 11px; }
+.sch ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.sch li { display: flex; align-items: center; gap: 10px; background: #fff; border: 1.5px solid var(--line); border-left: 5px solid var(--c); border-radius: 14px; padding: 10px 12px; }
+.sch .t { flex: 0 0 54px; display: grid; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.sch .t b { font-size: 16px; font-weight: 900; color: var(--c); }
+.sch .t small { font-size: 12px; font-weight: 700; color: var(--muted); }
+.sch .e { flex: 0 0 auto; font-size: 22px; line-height: 1; }
+.sch .w { flex: 1; min-width: 0; display: grid; gap: 2px; word-break: keep-all; overflow-wrap: anywhere; }
+.sch .w b { font-size: 15px; font-weight: 800; line-height: 1.35; }
+.sch .w small { font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.sch li.star { background: var(--soft); border-color: var(--c); }
+.sch li.soft { background: #fff9d9; border-color: #f3e3a0; border-left-color: #e5bd2f; }
+.sch, .sch-date { max-width: 640px; margin-left: auto; margin-right: auto; }

@@ -400,7 +400,7 @@
     applySelection();
   }
 
-  /* ---------- 본부 · 일정표 (추후 입력) ---------- */
+  /* ---------- 본부 · 일정표 ---------- */
   const comingSoon = (emoji, title, text) =>
     `<div class="soon"><span class="soon-emoji">${emoji}</span><b>${title}</b><span class="soon-tag">추후 입력 예정</span><p>${text}</p></div>`;
 
@@ -457,12 +457,17 @@
       box.innerHTML = comingSoon(cal, "축제 일정표", `축제는 <b>${d.month}월 ${d.day}일 (${d.weekday})</b>이에요.<br>시간별 일정은 곧 올라올 예정이에요.`);
       return;
     }
-    box.innerHTML = `<ol class="timeline">${SCHEDULE.map((it) => `
-      <li class="${it.afternoon ? "pm" : ""}">
-        <span class="t">${it.time}${it.end ? `<small>~${it.end}</small>` : ""}</span>
-        <div><b>${it.title}</b>${it.afternoon ? ' <em class="pm-chip">🌇 오후 프로그램</em>' : ""}
-          ${it.place ? `<span class="hq-place">📍 ${it.place}</span>` : ""}${it.note ? `<p>${it.note}</p>` : ""}</div>
-      </li>`).join("")}</ol>`;
+    const d = FESTIVAL.date;
+    box.innerHTML = `<p class="sch-date">🎄 ${d.month}월 ${d.day}일 (${d.weekday})</p>` + SCHEDULE.map((p, i) => `
+      <section class="sch sch-${i ? "pm" : "am"}">
+        <h3><span>${p.emoji} ${p.part}</span> ${p.label}${p.place ? `<em>📍 ${p.place}</em>` : ""}</h3>
+        <ol>${p.items.map((it) => `
+          <li class="${it.star ? "star" : it.soft ? "soft" : ""}">
+            <span class="t"><b>${it.time}${it.end ? "" : "~"}</b>${it.end ? `<small>~${it.end}</small>` : ""}</span>
+            <span class="e" aria-hidden="true">${it.emoji}</span>
+            <span class="w"><b>${it.title}</b>${it.place || it.min ? `<small>${[it.place && `📍 ${it.place}`, it.min && `${it.min}분`].filter(Boolean).join(" · ")}</small>` : ""}</span>
+          </li>`).join("")}</ol>
+      </section>`).join("");
   }
 
   /* ---------- 지도 아래: 이 층의 부스 카드 ---------- */
