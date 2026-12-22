@@ -108,7 +108,7 @@ const BOOTHS = [
   { no: 20, club: "온에어", short: "온에어", emoji: "📸", cat: "exp",
     title: "강고 네컷",
     desc: "포토부스를 활용한 네컷 사진 촬영 및 인화 체험",
-    place: "미래교실", room: "f3-future" },
+    place: "열린마루", room: "f1-open" },
   { no: 21, club: "리바운드", short: "리바운드", emoji: "🏀", cat: "sports",
     title: "농구 챌린지",
     desc: "자유투 및 3점슛 챌린지, 3대3 농구 경기, 농구 규칙 OX 퀴즈",
@@ -166,7 +166,7 @@ const FLOORS = [
       { id: "f1-learn1", name: "학습\n도움실1", kind: "room", x: 260, ...R(), w: 76 },
       { id: "f1-west", name: "서쪽\n입구", kind: "entrance", x: 336, ...R(), w: 39 },
       { id: "f1-learn2", name: "학습\n도움실2", kind: "room", x: 375, ...R(), w: 97 },
-      { id: "f1-open", name: "열린마루\n특수교육부", kind: "office", x: 472, ...R(), w: 88 },
+      { id: "f1-open", name: "열린마루", kind: "room", x: 472, ...R(), w: 88 },
       { id: "f1-career", name: "진로활동실", kind: "room", x: 560, ...R(), w: 97 },
       { id: "f1-entrance", name: "중앙\n현관", kind: "entrance", x: 657, ...R(152, 312), w: 41 },
       { id: "f1-admin", name: "행정실", kind: "office", x: 698, ...R(), w: 66 },
@@ -264,7 +264,7 @@ const OUTDOOR = {
  * 예) { emoji: "📢", title: "분실물 센터", desc: "잃어버린 물건은 본부로 와 주세요" } */
 const HQ = {
   id: "hq", label: "본부",
-  room: "f3-future", place: "본관 3층 미래교실",
+  room: "f1-open", place: "본관 1층 열린마루",
   items: [],
 };
 
@@ -287,7 +287,7 @@ const EVENT = {
     { emoji: "🎪", text: "다양한 동아리 부스를 방문하여 체험하기" },
     { emoji: "⭐", text: "체험을 완료하고 스탬프 6개 모으기" },
     { emoji: "✏️", text: "활동지에 학번과 이름 작성하기" },
-    { emoji: "📮", text: "학생회 부스(3층 미래교실) 응모함에 넣기" },
+    { emoji: "📮", text: "학생회 부스(1층 열린마루) 응모함에 넣기" },
   ],
   highlight: "스탬프 활동지가 곧 경품 응모권!",
   prize: "응모한 학생들을 대상으로 추첨을 통해 다양한 경품을 지급합니다!",

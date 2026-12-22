@@ -437,8 +437,8 @@ html, body { overflow-x: hidden; }
   background: linear-gradient(120deg, #7c5cff, #ff3d6e); -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 .ev-hook { margin: 10px 0 0; font-size: 15px; font-weight: 700; color: #3e3548; }
-.ev-stamps { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; max-width: 330px; margin: 16px auto 4px; }
-.stamp {
+.ev-stamps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; max-width: 330px; margin: 16px auto 4px; }
+.stamp { box-sizing: border-box; min-width: 0; min-height: 0; line-height: 1;
   aspect-ratio: 1; border-radius: 50%; border: 2.5px dashed #e0a3c6; display: grid; place-items: center;
   font-size: 26px; background: #fff; transform: rotate(var(--r));
 }
