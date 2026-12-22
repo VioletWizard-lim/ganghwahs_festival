@@ -269,31 +269,33 @@ const HQ = {
 };
 
 /* ---------- 일정표 ----------
- * 부(오전/오후)별로 묶여 있어요. 시간이나 내용이 바뀌면 여기만 고치면 돼요.
+ * 표 왼쪽 칸(1부 / 점심시간 및 이동 / 2부)별로 묶여 있어요. 시간이나 내용이 바뀌면 여기만 고치면 돼요.
  * end 를 비우면 "16:00~" 처럼 보이고, SCHEDULE = []; 로 바꾸면 "추후 입력 예정"으로 보여요.
- * place: 부 전체 장소가 같으면 부에, 다르면 일정마다 적어요. star: true → 강조, soft: true → 점심·이동 */
+ * place: 부 전체 장소가 같으면 부에, 다르면 일정마다 적어요. star: true → 강조 */
 const SCHEDULE = [
-  { part: "1부", label: "오전 일정", emoji: "🌞", items: [
+  { part: "1부", emoji: "🌞", tone: "am", items: [
     { time: "8:40", end: "9:00", min: 20, emoji: "📋", title: "출결 확인, 안전교육, 행사 안내", place: "강당" },
     { time: "9:00", end: "9:40", min: 40, emoji: "🛠️", title: "동아리 체험 부스 및 전시 준비", place: "교실" },
     { time: "9:40", end: "11:10", min: 90, emoji: "🎪", title: "자율형 공립고 2.0 동아리 체험 부스 및 전시 운영", place: "교실", star: true },
     { time: "11:10", end: "11:40", min: 30, emoji: "🧹", title: "동아리 체험 부스 정리", place: "교실" },
-    { time: "11:40", end: "12:40", min: 60, emoji: "🍚", title: "점심시간", place: "급식실", soft: true },
-    { time: "12:40", end: "13:00", min: 20, emoji: "🚶", title: "문예회관 이동 및 학급별 출결 확인", place: "학교 주변", soft: true },
   ] },
-  { part: "2부", label: "오후 일정", emoji: "🌇", place: "문예회관", items: [
-    { time: "13:20", end: "13:30", min: 10, emoji: "🎸", title: "강화고 밴드부 공연 1" },
+  { part: "점심시간\n및 이동", emoji: "🍚", tone: "lunch", items: [
+    { time: "11:40", end: "12:40", min: 60, emoji: "🍚", title: "점심시간", place: "급식실" },
+    { time: "12:40", end: "13:00", min: 20, emoji: "🚶", title: "문예회관 이동 및 학급별 출결 확인", place: "학교 주변" },
+  ] },
+  { part: "2부", emoji: "🌇", tone: "pm", place: "문예\n회관", items: [
+    { time: "13:20", end: "13:30", min: 10, emoji: "🎸", title: "강화고 밴드부 공연\u00a01" },
     { time: "13:30", end: "13:40", min: 10, emoji: "🎤", title: "개회사" },
     { time: "13:40", end: "13:50", min: 10, emoji: "🎤", title: "교장선생님 인사말" },
     { time: "13:50", end: "14:00", min: 10, emoji: "📽️", title: "개회사 및 장내 안내 동영상 (안전교육)" },
-    { time: "14:00", end: "14:10", min: 10, emoji: "🎸", title: "강화고 밴드부 공연 2" },
+    { time: "14:00", end: "14:10", min: 10, emoji: "🎸", title: "강화고 밴드부 공연\u00a02" },
     { time: "14:10", end: "14:15", min: 5, emoji: "🎵", title: "학습 도움반 플룻 연주" },
     { time: "14:15", end: "14:25", min: 10, emoji: "🎬", title: "강화고 릴스 어워즈" },
     { time: "14:25", end: "15:15", min: 50, emoji: "🎭", title: "강화고 복면가왕", star: true },
     { time: "15:15", end: "15:30", min: 15, emoji: "❓", title: "퀴즈쇼" },
     { time: "15:30", end: "15:40", min: 10, emoji: "🥋", title: "태권도 시범" },
-    { time: "15:40", end: "16:00", min: 20, emoji: "🕺", title: "팀별 장기 자랑 (랩, 댄스 등)" },
-    { time: "16:00", emoji: "👋", title: "행사장 정리 및 귀가", soft: true },
+    { time: "15:40", end: "16:00", min: 20, emoji: "🕺", title: "팀별 장기 자랑 (랩,\u00a0댄스\u00a0등)" },
+    { time: "16:00", emoji: "👋", title: "행사장 정리 및 귀가" },
   ] },
 ];
 

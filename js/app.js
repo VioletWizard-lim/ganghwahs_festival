@@ -458,16 +458,19 @@
       return;
     }
     const d = FESTIVAL.date;
-    box.innerHTML = `<p class="sch-date">🎄 ${d.month}월 ${d.day}일 (${d.weekday})</p>` + SCHEDULE.map((p, i) => `
-      <section class="sch sch-${i ? "pm" : "am"}">
-        <h3><span>${p.emoji} ${p.part}</span> ${p.label}${p.place ? `<em>📍 ${p.place}</em>` : ""}</h3>
-        <ol>${p.items.map((it) => `
-          <li class="${it.star ? "star" : it.soft ? "soft" : ""}">
-            <span class="t"><b>${it.time}${it.end ? "" : "~"}</b>${it.end ? `<small>~${it.end}</small>` : ""}</span>
-            <span class="e" aria-hidden="true">${it.emoji}</span>
-            <span class="w"><b>${it.title}</b>${it.place || it.min ? `<small>${[it.place && `📍 ${it.place}`, it.min && `${it.min}분`].filter(Boolean).join(" · ")}</small>` : ""}</span>
-          </li>`).join("")}</ol>
-      </section>`).join("");
+    const br = (t) => t.replace(/\n/g, "<br>");
+    const row = (p, it, i) => `
+      <tr class="${it.star ? "star" : ""}">
+        ${i ? "" : `<th class="part" scope="rowgroup" rowspan="${p.items.length}"><i aria-hidden="true">${p.emoji}</i>${br(p.part)}</th>`}
+        <td class="w"><i aria-hidden="true">${it.emoji}</i> ${it.title}</td>
+        ${p.place ? (i ? "" : `<td class="p" rowspan="${p.items.length}">${br(p.place)}</td>`) : `<td class="p">${it.place || ""}</td>`}
+        <td class="t"><b>${it.time}~${it.end || ""}</b>${it.min ? `<small>${it.min}분</small>` : ""}</td>
+      </tr>`;
+    box.innerHTML = `<p class="sch-date">🎄 ${d.month}월 ${d.day}일 (${d.weekday})</p>
+      <table class="sch">
+        <thead><tr><th></th><th>일정</th><th>장소</th><th>시간</th></tr></thead>
+        ${SCHEDULE.map((p) => `<tbody class="${p.tone}">${p.items.map((it, i) => row(p, it, i)).join("")}</tbody>`).join("")}
+      </table>`;
   }
 
   /* ---------- 지도 아래: 이 층의 부스 카드 ---------- */
