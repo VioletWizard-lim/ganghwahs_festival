@@ -263,15 +263,32 @@
       el("rect", { x: x + 14, y: mid - 13, width: 50, height: 26, rx: 13, fill: booths.length ? "#ff6b5b" : "#c9bcb0" }, g);
       el("text", { x: x + 39, y: mid + 5, "text-anchor": "middle", "font-size": 14, "font-weight": 900, fill: "#fff" }, g).textContent = f.label;
       const hasHQ = f.rooms.some((r) => r.id === HQ.room);
-      const pillW = 64;
+      const left = x + 76;
       if (hasHQ) {
-        const px = x + w - 18 - 42 - pillW;
-        el("rect", { x: px, y: mid - 12, width: pillW, height: 24, rx: 12, fill: "#7c5cff" }, g);
+        // 본부는 같은 교실에 있는 부스 그림과 한 묶음으로 보여 줌 (예: 📸 🚩 본부)
+        const inHQ = (b) => (byRoom[HQ.room] || []).includes(b);
+        const pillW = 60;
+        const slot = Math.min(23, (w - 76 - 64 - pillW - 10) / Math.max(booths.length, 1));
+        const put = (b, ex) => el("text", { x: ex + slot / 2, y: mid + 6.5, "text-anchor": "middle", "font-size": (slot / 1.28).toFixed(1) }, g).textContent = b.emoji;
+        const at = booths.findIndex(inHQ);
+        const before = at < 0 ? booths : booths.slice(0, at);
+        const same = booths.filter(inHQ);
+        const after = booths.filter((b) => !before.includes(b) && !same.includes(b));
+        let cx = left;
+        before.forEach((b) => { put(b, cx); cx += slot; });
+        cx += 3;
+        const groupW = same.length * slot + pillW + 7;
+        el("rect", { x: cx, y: mid - 14, width: groupW, height: 28, rx: 14, fill: "#ece6ff", stroke: "#7c5cff", "stroke-width": 1.5 }, g);
+        same.forEach((b, k) => put(b, cx + 5 + k * slot));
+        const px = cx + groupW - pillW;
+        el("rect", { x: px, y: mid - 14, width: pillW, height: 28, rx: 14, fill: "#7c5cff" }, g);
         el("text", { x: px + pillW / 2, y: mid + 4.5, "text-anchor": "middle", "font-size": 12.5, "font-weight": 900, fill: "#fff" }, g).textContent = "🚩 본부";
+        cx += groupW + 3;
+        after.forEach((b) => { put(b, cx); cx += slot; });
+      } else {
+        const emojiFs = Math.min(18, (w - 76 - 64) / (Math.max(booths.length, 1) * 1.2));
+        el("text", { x: left, y: mid + 6.5, "font-size": emojiFs.toFixed(1) }, g).textContent = booths.map((b) => b.emoji).join("");
       }
-      const emojiFs = Math.min(18, (w - 76 - 64 - (hasHQ ? pillW + 8 : 0)) / (Math.max(booths.length, 1) * 1.2));
-      el("text", { x: x + 76, y: mid + 6.5, "font-size": emojiFs.toFixed(1) }, g).textContent =
-        booths.length ? booths.map((b) => b.emoji).join("") : "";
       if (!booths.length) {
         el("text", { x: x + 76, y: mid + 5, "font-size": 13, "font-weight": 600, fill: "#b3a79b" }, g).textContent = "부스 없음";
       }
